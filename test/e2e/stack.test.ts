@@ -269,7 +269,7 @@ test("a notification from the hidden window: what happens today", async () => {
 
 test("a note can be written and is still there after a reload", async () => {
     await rail(genos, "Notes");
-    await genos.getByRole("button", { name: "New My Note" }).click();
+    await genos.getByRole("button", { name: "New My Note", exact: true }).first().click();
     const editor = genos.locator('.bn-editor[contenteditable="true"]').last();
     await editor.waitFor();
     await genos.waitForTimeout(2000);

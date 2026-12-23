@@ -15,7 +15,7 @@ declare global {
             hide(): void;
             openGenos(): void;
             onShown(callback: (state: CaptureState) => void): void;
-            onLate(callback: (result: CaptureResult) => void): void;
+            onLate(callback: (result: CaptureResult, kind: CaptureKind) => void): void;
             settings(): Promise<ShortcutState>;
             setShortcut(accelerator: string): Promise<ShortcutChange>;
             setRecording(recording: boolean): Promise<void>;

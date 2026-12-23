@@ -34,6 +34,10 @@ const KEYS = new Set<string>([
     ...Array.from({ length: 24 }, (_, i) => `F${i + 1}`),
 ]);
 
+/** The keys of copy, paste, cut, undo, select all, quit and close: never taken system-wide. */
+export const isEditingShortcut = (accelerator: string): boolean =>
+    /^(CommandOrControl|Command|Control|Super)\+[ACQVWXZ]$/.test(accelerator);
+
 export const isValidAccelerator = (value: unknown): value is string => {
     if (typeof value !== "string" || value.length > 60) return false;
     const parts = value.split("+");
@@ -41,19 +45,24 @@ export const isValidAccelerator = (value: unknown): value is string => {
     if (key === undefined || !KEYS.has(key)) return false;
     if (new Set(parts).size !== parts.length) return false;
     if (!parts.every((part) => (MODIFIERS as readonly string[]).includes(part))) return false;
-    return parts.some((part) => STRONG_MODIFIERS.has(part));
+    return parts.some((part) => STRONG_MODIFIERS.has(part)) && !isEditingShortcut(value);
 };
 
 export type KeyPress = {
     /** The physical key: on a Mac, Option changes the character that `key` reports. */
     code: string;
+    /** What that key types by itself on the person's keyboard layout, when the engine knows. */
+    layoutKey?: string;
     metaKey: boolean;
     ctrlKey: boolean;
     altKey: boolean;
     shiftKey: boolean;
 };
 
-const keyName = (code: string): string | null => {
+const keyName = ({ code, layoutKey }: KeyPress): string | null => {
+    // Electron matches the character of the layout, not the US position of the key.
+    const typed = layoutKey?.toUpperCase();
+    if (typed?.length === 1 && KEYS.has(typed)) return typed;
     const letter = /^Key([A-Z])$/.exec(code)?.[1];
     if (letter) return letter;
     const digit = /^Digit([0-9])$/.exec(code)?.[1];
@@ -62,18 +71,26 @@ const keyName = (code: string): string | null => {
     return PUNCTUATION[code] ?? NAMED[code] ?? null;
 };
 
-/** The accelerator for a key press, or null while it is not a usable combination yet. */
-export const acceleratorFromKeyPress = (press: KeyPress, isMac: boolean): string | null => {
-    const key = keyName(press.code);
+const combination = (press: KeyPress, isMac: boolean): string | null => {
+    const key = keyName(press);
     if (!key) return null;
     const parts: string[] = [];
     if (press.metaKey) parts.push(isMac ? "Command" : "Super");
     if (press.ctrlKey) parts.push("Control");
     if (press.altKey) parts.push("Alt");
     if (press.shiftKey) parts.push("Shift");
-    const accelerator = [...parts, key].join("+");
-    return isValidAccelerator(accelerator) ? accelerator : null;
+    return [...parts, key].join("+");
 };
+
+/** The accelerator for a key press, or null while it is not a usable combination yet. */
+export const acceleratorFromKeyPress = (press: KeyPress, isMac: boolean): string | null => {
+    const accelerator = combination(press, isMac);
+    return accelerator && isValidAccelerator(accelerator) ? accelerator : null;
+};
+
+/** True for a press that was refused because the keys belong to editing. */
+export const isEditingPress = (press: KeyPress, isMac: boolean): boolean =>
+    isEditingShortcut(combination(press, isMac) ?? "");
 
 /** How the keys are written for a person. */
 export const describeAccelerator = (accelerator: string, isMac: boolean): string => {

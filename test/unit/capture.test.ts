@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { Draft } from "../../src/shared/protocol.js";
 import { createCapture, type CaptureRequest } from "../../src/main/capture.js";
 import { createStore } from "../../src/main/store.js";
 import { parseDraft, parsePageResult } from "../../src/main/validate.js";
@@ -72,7 +73,7 @@ describe("quick capture", () => {
         expect(store.draft().text).toBe("Call");
 
         capture.receive({ id: "id-1", ok: true });
-        expect(onLate).toHaveBeenCalledWith({ ok: true });
+        expect(onLate).toHaveBeenCalledWith({ ok: true }, "todo");
         expect(store.draft().text).toBe("");
     });
 
@@ -185,5 +186,49 @@ describe("files on disk", () => {
         expect(createStore(directory).draft()).toEqual({ kind: "note", text: "キープ" });
         expect(createStore(directory).settings().shortcut).toBe("Control+Shift+J");
         expect(readFileSync(join(directory, "settings.json"), "utf8")).toContain("Control");
+    });
+});
+
+describe("an answer that comes too late", () => {
+    const setup = () => {
+        let draft: Draft = { kind: "todo", text: "" };
+        const onLate = vi.fn();
+        const sent: string[] = [];
+        let id = 0;
+        const capture = createCapture({
+            store: { draft: () => draft, saveDraft: (next) => (draft = next) },
+            send: (request) => (sent.push(request.id), true),
+            onLate,
+            timeoutMs: 1000,
+            newId: () => String(++id),
+        });
+        return { capture, onLate, draft: () => draft };
+    };
+
+    it("names what was sent", async () => {
+        vi.useFakeTimers();
+        const { capture, onLate } = setup();
+        const result = capture.save({ kind: "note", text: "slow" });
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(await result).toEqual({ ok: false, reason: "unconfirmed" });
+        capture.receive({ id: "1", ok: true });
+        expect(onLate).toHaveBeenCalledWith({ ok: true }, "note");
+        vi.useRealTimers();
+    });
+
+    it("says nothing once a newer save has started", async () => {
+        vi.useFakeTimers();
+        const { capture, onLate, draft } = setup();
+        const first = capture.save({ kind: "todo", text: "first" });
+        await vi.advanceTimersByTimeAsync(1000);
+        await first;
+        const second = capture.save({ kind: "todo", text: "second" });
+        capture.receive({ id: "1", ok: false, reason: "failed" });
+        expect(onLate).not.toHaveBeenCalled();
+        expect(capture.saving).toBe(true);
+        capture.receive({ id: "2", ok: true });
+        expect(await second).toEqual({ ok: true });
+        expect(draft().text).toBe("");
+        vi.useRealTimers();
     });
 });

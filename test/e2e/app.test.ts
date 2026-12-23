@@ -182,6 +182,12 @@ test("without a network there is a message, not an empty window", async () => {
     await expect(page.locator("h1")).toHaveText("Genos can’t be reached");
     await page.click("#retry");
     await expect(page.locator("#status")).toContainText("Still no connection");
+    const capture = await openCapture();
+    await capture.fill("#text", "No network here");
+    await capture.press("#text", "Enter");
+    await expect(capture.locator("#status")).toHaveText(
+        "Not saved. No connection. Your text is kept."
+    );
     expect((await recorded(app)).external).toEqual([]);
 
     // The network comes back: the button returns to Genos.
@@ -196,6 +202,17 @@ test("without a network there is a message, not an empty window", async () => {
         await page.click("#retry");
         await expect(page.locator("h1")).toHaveText("Back");
         expect(page.url()).toBe(`${offline.origin}/workspace`);
+        // Back does not return to the no-network page.
+        await expect
+            .poll(() =>
+                app.evaluate(({ BrowserWindow }) =>
+                    BrowserWindow.getAllWindows()
+                        .find((window) => window.webContents.getURL().startsWith("http"))!
+                        .webContents.navigationHistory.getAllEntries()
+                        .filter((entry) => entry.url.startsWith("genos-app:"))
+                )
+            )
+            .toEqual([]);
     } finally {
         back.closeAllConnections();
         back.close();
@@ -218,4 +235,20 @@ test("a window appears even when the site does not answer", async () => {
     } finally {
         silent.close();
     }
+});
+
+test("quick capture still saves after links that leave the app", async () => {
+    await start();
+    // Clicked from inside the page: Playwright would wait for the navigation the app stops.
+    await genos.evaluate(() => document.querySelector<HTMLElement>("#foreign")!.click());
+    await genos.evaluate(() => document.querySelector<HTMLElement>("#google")!.click());
+    await genos.evaluate(
+        () => void window.open("/api/v2/oauth/github/initiate/?intent=login", "_blank")
+    );
+    await expect.poll(async () => (await recorded(app)).external.length).toBe(1);
+    const capture = await openCapture();
+    await capture.fill("#text", "Still works");
+    await capture.press("#text", "Enter");
+    await expect(capture.locator("#status")).toHaveText("✓ Saved to your to-dos");
+    expect(await captures()).toEqual([{ kind: "todo", text: "Still works" }]);
 });

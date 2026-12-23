@@ -110,9 +110,9 @@ document.addEventListener("keydown", (event) => {
 });
 
 window.genosLocal.onShown(restore);
-window.genosLocal.onLate((result) => {
+window.genosLocal.onLate((result, sent) => {
     if (result.ok) {
-        show(savedMessage(kind), "ok");
+        show(savedMessage(sent), "ok");
         void window.genosLocal.loadCapture().then((state) => (text.value = state.draft.text));
     } else {
         done(result);

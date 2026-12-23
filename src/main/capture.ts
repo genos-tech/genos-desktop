@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import {
     MAX_CAPTURE_LENGTH,
     type CaptureFailure,
+    type CaptureKind,
     type CaptureResult,
     type Draft,
 } from "../shared/protocol.js";
@@ -19,12 +20,15 @@ export const createCapture = (options: {
     store: Pick<Store, "draft" | "saveDraft">;
     /** False when no signed-in page can take the request. */
     send: (request: CaptureRequest) => boolean;
+    /** Why none can: no network, or nobody signed in yet. */
+    unavailable?: () => "not-ready" | "offline";
     /** An answer that came after we stopped waiting. */
-    onLate: (result: CaptureResult) => void;
+    onLate: (result: CaptureResult, kind: CaptureKind) => void;
     timeoutMs?: number;
     newId?: () => string;
 }) => {
     const { store, send, onLate, timeoutMs = 20_000, newId = randomUUID } = options;
+    const { unavailable = () => "not-ready" as const } = options;
     let pending: { id: string; draft: Draft; finish: (result: CaptureResult) => void } | null =
         null;
     let late: { id: string; draft: Draft } | null = null;
@@ -49,6 +53,8 @@ export const createCapture = (options: {
             if (!text) return Promise.resolve(fail("empty"));
             if (text.length > MAX_CAPTURE_LENGTH) return Promise.resolve(fail("too-long"));
 
+            // An answer to an earlier try no longer says anything about what is on screen.
+            late = null;
             const id = newId();
             return new Promise((resolve) => {
                 const timer = setTimeout(() => {
@@ -66,7 +72,7 @@ export const createCapture = (options: {
                         resolve(result);
                     },
                 };
-                if (!send({ id, kind: draft.kind, text })) pending.finish(fail("not-ready"));
+                if (!send({ id, kind: draft.kind, text })) pending.finish(fail(unavailable()));
             });
         },
 
@@ -78,9 +84,10 @@ export const createCapture = (options: {
             if (pending?.id === result.id) {
                 pending.finish(answer);
             } else if (late?.id === result.id) {
-                if (answer.ok) clear(late.draft);
+                const { draft } = late;
+                if (answer.ok) clear(draft);
                 late = null;
-                onLate(answer);
+                onLate(answer, draft.kind);
             }
         },
 

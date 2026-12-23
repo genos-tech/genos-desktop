@@ -177,3 +177,11 @@ describe("opening the browser", () => {
         expect(allow()).toBe(true);
     });
 });
+
+describe("an address that only reports the Genos origin", () => {
+    it("is not Genos", () => {
+        const blob = "blob:https://genosai.dev/6b1c0c1e-9d7a-4f3e-9a55-0d8f3c2b1a00";
+        expect(isGenosUrl(blob, PRODUCTION_ORIGIN)).toBe(false);
+        expect(classifyNavigation(blob, PRODUCTION_ORIGIN)).toBe("blocked");
+    });
+});

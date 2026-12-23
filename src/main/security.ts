@@ -30,7 +30,14 @@ export const resolveOrigin = (isPackaged: boolean, override: string | undefined)
 /** Exact scheme, host and port; no user name or password in the address. */
 export const isGenosUrl = (url: string, origin: string): boolean => {
     const parsed = parse(url);
-    return !!parsed && parsed.origin === origin && !parsed.username && !parsed.password;
+    // The scheme is compared too: a blob: address reports the origin of the page that made it.
+    return (
+        !!parsed &&
+        parsed.origin === origin &&
+        parsed.protocol === new URL(origin).protocol &&
+        !parsed.username &&
+        !parsed.password
+    );
 };
 
 /** What may be handed to the computer: web pages and mail, nothing that starts a program. */

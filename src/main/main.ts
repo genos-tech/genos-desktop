@@ -42,6 +42,7 @@ import {
     isTrustedSender,
     resolveOrigin,
 } from "./security.js";
+import { retryFailedLoads } from "./retryLoad.js";
 import { createShortcut } from "./shortcut.js";
 import { createStore } from "./store.js";
 import { parseDraft, parsePageResult } from "./validate.js";
@@ -149,9 +150,9 @@ const start = (): void => {
             pageReady = false;
             capture.pageLost();
         };
-        contents.on("did-start-navigation", (details) => {
-            if (details.isMainFrame && !details.isSameDocument) pageGone();
-        });
+        // Only when a new page really arrives: a link that the app stops starts a navigation
+        // too, and leaves the signed-in page where it was.
+        contents.on("did-navigate", pageGone);
         contents.on("render-process-gone", () => {
             pageGone();
             if (!quitting) void window.loadURL(home);
@@ -159,6 +160,13 @@ const start = (): void => {
         contents.on("did-finish-load", () => {
             if (isGenosUrl(contents.getURL(), origin)) {
                 retryingOffline = false;
+                // Back must not lead to the no-network page.
+                const history = contents.navigationHistory;
+                for (let index = history.length() - 1; index >= 0; index--) {
+                    const entry = history.getEntryAtIndex(index);
+                    if (entry?.url.startsWith(`${LOCAL_ORIGIN}/`))
+                        history.removeEntryAtIndex(index);
+                }
                 log("page-loaded");
             }
         });
@@ -180,6 +188,8 @@ const start = (): void => {
             setImmediate(() => void contents.loadURL(offlineTarget));
         });
         contents.on("will-prevent-unload", (event) => {
+            // The window may be hidden; the question must be seen.
+            window.show();
             const leave = dialog.showMessageBoxSync(window, {
                 type: "warning",
                 message: "Genos may have changes that are not saved yet.",
@@ -207,7 +217,12 @@ const start = (): void => {
             contents.send(Channel.siteCapture, request);
             return true;
         },
-        onLate: (result) => captureWindow?.webContents.send(Channel.captureLate, result),
+        unavailable: () =>
+            siteWindow?.webContents.getURL().startsWith(`${LOCAL_ORIGIN}/`)
+                ? "offline"
+                : "not-ready",
+        onLate: (result, kind) =>
+            captureWindow?.webContents.send(Channel.captureLate, result, kind),
         timeoutMs: app.isPackaged
             ? undefined
             : Number(process.env.GENOS_DESKTOP_CAPTURE_TIMEOUT_MS) || undefined,
@@ -231,7 +246,11 @@ const start = (): void => {
                 isPackaged: app.isPackaged,
             }),
         });
-        void window.loadURL(localUrl(page));
+        const load = () => {
+            if (!window.isDestroyed()) void window.loadURL(localUrl(page));
+        };
+        retryFailedLoads(window.webContents, load);
+        load();
         return window;
     };
 
@@ -425,10 +444,14 @@ const start = (): void => {
         contents.on("will-attach-webview", (event) => event.preventDefault());
         // No page gets a window of its own.
         contents.setWindowOpenHandler(({ url }) => {
-            if (isGenosUrl(url, origin)) {
+            // The same rule as a link in the window: loadURL below would not ask it again.
+            const where = classifyNavigation(url, origin);
+            if (where === "inside") {
                 void siteWindow?.loadURL(url);
                 showSite();
-            } else {
+            } else if (where === "sign-in") {
+                signInNotice();
+            } else if (where === "external") {
                 openExternal(url);
             }
             return { action: "deny" };

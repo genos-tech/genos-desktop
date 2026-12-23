@@ -90,7 +90,7 @@ describe("the shortcut", () => {
 
 describe("keys", () => {
     it("need a modifier and one known key", () => {
-        for (const value of ["Control+A", "Alt+Space", "Command+Shift+F5", "Super+/"]) {
+        for (const value of ["Control+J", "Alt+Space", "Command+Shift+F5", "Super+/"]) {
             expect(isValidAccelerator(value), value).toBe(true);
         }
         for (const value of ["A", "Shift+A", "Control", "Control+Control+A", "Hyper+A", 3]) {
@@ -117,5 +117,39 @@ describe("keys", () => {
     it("are written as a person knows them", () => {
         expect(describeAccelerator("CommandOrControl+Alt+G", true)).toBe("⌘ ⌥ G");
         expect(describeAccelerator("CommandOrControl+Alt+G", false)).toBe("Ctrl+Alt+G");
+    });
+});
+
+describe("keys on other keyboard layouts and editing keys", () => {
+    const press = (code: string, layoutKey?: string) => ({
+        code,
+        layoutKey,
+        metaKey: false,
+        ctrlKey: true,
+        altKey: true,
+        shiftKey: false,
+    });
+
+    it("takes the character the layout types, not the US position", () => {
+        // AZERTY: the key in the US "Q" position types "a".
+        expect(acceleratorFromKeyPress(press("KeyQ", "a"), false)).toBe("Control+Alt+A");
+        expect(acceleratorFromKeyPress(press("Semicolon", "m"), false)).toBe("Control+Alt+M");
+    });
+
+    it("falls back to the position where the layout types something else", () => {
+        expect(acceleratorFromKeyPress(press("Digit1", "&"), false)).toBe("Control+Alt+1");
+        expect(acceleratorFromKeyPress(press("KeyA", "ф"), false)).toBe("Control+Alt+A");
+        expect(acceleratorFromKeyPress(press("KeyA"), false)).toBe("Control+Alt+A");
+    });
+
+    it.each(["CommandOrControl+C", "Command+V", "Control+X", "Command+Q", "Command+W"])(
+        "never takes %s",
+        (keys) => {
+            expect(isValidAccelerator(keys)).toBe(false);
+        }
+    );
+
+    it("allows those letters with a second modifier", () => {
+        expect(isValidAccelerator("Command+Shift+V")).toBe(true);
     });
 });

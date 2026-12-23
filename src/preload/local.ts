@@ -14,8 +14,8 @@ contextBridge.exposeInMainWorld("genosLocal", {
     onShown: (callback: (state: unknown) => void) => {
         ipcRenderer.on(Channel.captureShown, (_event, state) => callback(state));
     },
-    onLate: (callback: (result: CaptureResult) => void) => {
-        ipcRenderer.on(Channel.captureLate, (_event, result) => callback(result));
+    onLate: (callback: (result: CaptureResult, kind: CaptureKind) => void) => {
+        ipcRenderer.on(Channel.captureLate, (_event, result, kind) => callback(result, kind));
     },
 
     settings: () => ipcRenderer.invoke(Channel.settingsGet),
