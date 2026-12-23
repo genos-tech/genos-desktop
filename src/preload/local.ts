@@ -23,4 +23,6 @@ contextBridge.exposeInMainWorld("genosLocal", {
         ipcRenderer.invoke(Channel.settingsSetShortcut, accelerator),
     setRecording: (recording: boolean) => ipcRenderer.invoke(Channel.settingsRecording, recording),
     resetShortcut: () => ipcRenderer.invoke(Channel.settingsReset),
+    setNotifications: (on: boolean) => ipcRenderer.invoke(Channel.settingsSetNotifications, on),
+    setStartAtLogin: (on: boolean) => ipcRenderer.invoke(Channel.settingsSetStartAtLogin, on),
 });

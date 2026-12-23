@@ -1,9 +1,9 @@
 import type {
+    AppSettings,
     CaptureKind,
     CaptureResult,
     CaptureState,
     ShortcutChange,
-    ShortcutState,
 } from "../shared/protocol.js";
 
 declare global {
@@ -16,10 +16,12 @@ declare global {
             openGenos(): void;
             onShown(callback: (state: CaptureState) => void): void;
             onLate(callback: (result: CaptureResult, kind: CaptureKind) => void): void;
-            settings(): Promise<ShortcutState>;
+            settings(): Promise<AppSettings>;
             setShortcut(accelerator: string): Promise<ShortcutChange>;
             setRecording(recording: boolean): Promise<void>;
             resetShortcut(): Promise<ShortcutChange>;
+            setNotifications(on: boolean): Promise<AppSettings>;
+            setStartAtLogin(on: boolean): Promise<AppSettings>;
         };
     }
 }

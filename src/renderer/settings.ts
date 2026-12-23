@@ -3,12 +3,15 @@ import {
     describeAccelerator,
     isEditingPress,
 } from "../shared/accelerator.js";
-import type { ShortcutChange, ShortcutState } from "../shared/protocol.js";
+import type { AppSettings, ShortcutChange, ShortcutState } from "../shared/protocol.js";
 
 const keys = document.querySelector<HTMLElement>("#keys")!;
 const status = document.querySelector<HTMLParagraphElement>("#status")!;
 const change = document.querySelector<HTMLButtonElement>("#change")!;
 const reset = document.querySelector<HTMLButtonElement>("#reset")!;
+
+const login = document.querySelector<HTMLInputElement>("#login")!;
+const notifications = document.querySelector<HTMLInputElement>("#notifications")!;
 
 const TAKEN = "Another program already uses these keys.";
 
@@ -97,6 +100,25 @@ document.addEventListener("keydown", (event) => {
     void window.genosLocal.setShortcut(accelerator).then(applied);
 });
 
+const options = (next: AppSettings) => {
+    document.querySelector<HTMLElement>("#login-row")!.hidden = next.startAtLogin === null;
+    login.checked = next.startAtLogin === true;
+    notifications.checked = next.notifications;
+};
+
+/** Shows what the app now has, which is not always what was asked. */
+const set = (box: HTMLInputElement, apply: (on: boolean) => Promise<AppSettings>) =>
+    box.addEventListener("change", () => {
+        const asked = box.checked;
+        void apply(asked).then((next) => {
+            options(next);
+            if (box.checked === asked) show("✓ Saved", "ok");
+            else show("Your computer did not accept this.", "bad");
+        });
+    });
+set(login, (on) => window.genosLocal.setStartAtLogin(on));
+set(notifications, (on) => window.genosLocal.setNotifications(on));
+
 // Gone to another program while choosing: the old keys must work there.
 window.addEventListener("blur", () => {
     if (recording) void setRecording(false);
@@ -104,5 +126,6 @@ window.addEventListener("blur", () => {
 
 void window.genosLocal.settings().then((next) => {
     render(next);
+    options(next);
     if (!next.registered) show(`${TAKEN} Choose others.`, "bad");
 });

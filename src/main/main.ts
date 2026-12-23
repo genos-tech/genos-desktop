@@ -18,7 +18,12 @@ import {
 } from "electron";
 
 import { DEFAULT_SHORTCUT } from "../shared/accelerator.js";
-import { Channel, type CaptureState, type ShortcutState } from "../shared/protocol.js";
+import {
+    Channel,
+    type AppSettings,
+    type CaptureState,
+    type ShortcutState,
+} from "../shared/protocol.js";
 import { createAppSignIn } from "./appSignIn.js";
 import { createCapture } from "./capture.js";
 import { addContextMenu } from "./contextMenu.js";
@@ -85,6 +90,9 @@ const start = (): void => {
     let pageReady = false;
     let signInReady = false;
     let quitting = false;
+    let notifications = store.settings().notifications;
+    // Started by the computer at login: the app waits in the menu bar, its page loaded.
+    let startQuietly = false;
     let signInNoticeOpen = false;
     let retryingOffline = false;
     let offlineTarget = home;
@@ -195,6 +203,9 @@ const start = (): void => {
             minWidth: 420,
             minHeight: 500,
             show: false,
+            // A window that waits unseen must tell its page it is hidden, or the page shows its
+            // messages inside itself instead of raising notifications.
+            paintWhenInitiallyHidden: !startQuietly,
             title: "Genos",
             backgroundColor: nativeTheme.shouldUseDarkColors ? "#17161c" : "#ffffff",
             webPreferences: windowPreferences({
@@ -213,6 +224,7 @@ const start = (): void => {
         const reveal = () => {
             if (revealed || window.isDestroyed()) return;
             revealed = true;
+            if (startQuietly) return void (startQuietly = false);
             window.show();
             log("window-shown");
         };
@@ -409,12 +421,22 @@ const start = (): void => {
         return { ...shortcutState(), error: outcome === "ok" ? undefined : outcome };
     };
 
+    // macOS and Windows keep the list of programs that start at login; Linux has none to ask.
+    const startAtLogin = () =>
+        process.platform === "linux" ? null : app.getLoginItemSettings().openAtLogin;
+
+    const appSettings = (): AppSettings => ({
+        ...shortcutState(),
+        notifications,
+        startAtLogin: startAtLogin(),
+    });
+
     const openSettings = () => {
         if (!settingsWindow) {
             settingsWindow = createLocalWindow("settings.html", {
                 width: 420,
-                height: 280,
-                title: "Quick capture shortcut",
+                height: 400,
+                title: "Settings",
             });
             settingsWindow.setMenuBarVisibility(false);
             settingsWindow.once("ready-to-show", () => settingsWindow?.show());
@@ -437,7 +459,7 @@ const start = (): void => {
     const actions: MenuActions = {
         openGenos: showSite,
         quickCapture: openCapture,
-        shortcutSettings: openSettings,
+        settings: openSettings,
         back: () => siteWindow?.webContents.navigationHistory.goBack(),
         forward: () => siteWindow?.webContents.navigationHistory.goForward(),
         quit: () => app.quit(),
@@ -532,7 +554,20 @@ const start = (): void => {
         });
 
         const settingsOnly = () => settingsWindow;
-        handleLocal(Channel.settingsGet, settingsOnly, shortcutState);
+        handleLocal(Channel.settingsGet, settingsOnly, appSettings);
+        handleLocal(Channel.settingsSetNotifications, settingsOnly, (on) => {
+            if (typeof on === "boolean") {
+                notifications = on;
+                store.saveSettings({ notifications });
+            }
+            return appSettings();
+        });
+        handleLocal(Channel.settingsSetStartAtLogin, settingsOnly, (on) => {
+            if (typeof on === "boolean" && startAtLogin() !== null) {
+                app.setLoginItemSettings({ openAtLogin: on });
+            }
+            return appSettings();
+        });
         handleLocal(Channel.settingsSetShortcut, settingsOnly, changeShortcut);
         handleLocal(Channel.settingsReset, settingsOnly, () => changeShortcut(DEFAULT_SHORTCUT));
         handleLocal(Channel.settingsRecording, settingsOnly, (recording) => {
@@ -579,10 +614,14 @@ const start = (): void => {
         const site = session.fromPartition(SITE_PARTITION);
         const fromSiteWindow = (contents: WebContents | null) =>
             !!contents && contents === siteWindow?.webContents;
+        // Switched off in the settings, notifications are refused like the rest.
+        const allowed: typeof isAllowedPermission = (request, at) =>
+            (request.permission !== "notifications" || notifications) &&
+            isAllowedPermission(request, at);
 
         site.setPermissionRequestHandler((contents, permission, callback, details) => {
             callback(
-                isAllowedPermission(
+                allowed(
                     {
                         permission,
                         requester: details.requestingUrl,
@@ -594,7 +633,7 @@ const start = (): void => {
             );
         });
         site.setPermissionCheckHandler((contents, permission, requestingOrigin, details) =>
-            isAllowedPermission(
+            allowed(
                 {
                     permission,
                     requester: requestingOrigin || details.requestingUrl,
@@ -648,6 +687,7 @@ const start = (): void => {
         Menu.setApplicationMenu(
             Menu.buildFromTemplate(appMenu({ isMac, isPackaged: app.isPackaged }, actions))
         );
+        startQuietly = isMac && app.getLoginItemSettings().wasOpenedAtLogin;
         const window = createSiteWindow();
         createTray();
         captureWindow = createCaptureWindow();
