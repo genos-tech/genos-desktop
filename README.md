@@ -11,7 +11,9 @@ ships. On top of that:
 - **Quick capture** from any program: press the keys (**Cmd+Option+G**, changeable), type, press
   Enter. It saves a to-do, or a note to My Notes. If saving fails, the app says why and keeps what
   you typed, also after a restart.
-- **A menu bar icon**: open Genos, quick capture, change the keys, quit.
+- **A menu bar icon**: open Genos, quick capture, settings, quit.
+- **Settings**: the quick capture keys, start Genos when you log in (it then waits in the menu
+  bar), and notifications on or off.
 - Closing the window keeps the app running. **Quit Genos** (menu bar icon or Cmd+Q) ends it.
 - **Google and GitHub** (signing in, and connecting an account) happen in your normal browser.
 - Links to anywhere else open in your normal browser.

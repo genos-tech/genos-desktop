@@ -36,6 +36,25 @@ kbd.recording {
 kbd.off {
     text-decoration: line-through;
 }
+.options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+    width: max-content;
+    margin: 16px auto 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}
+.options label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    cursor: pointer;
+}
+.options input {
+    accent-color: var(--accent);
+}
 #status {
     min-height: 1.45em;
     margin: 12px 0 0;

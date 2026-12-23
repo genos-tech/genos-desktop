@@ -94,7 +94,7 @@ describe("menus", () => {
     const actions: MenuActions = {
         openGenos: () => {},
         quickCapture: () => {},
-        shortcutSettings: () => {},
+        settings: () => {},
         back: () => {},
         forward: () => {},
         quit: () => {},
@@ -104,14 +104,14 @@ describe("menus", () => {
 
     it("under the icon: open, quick capture, shortcut, quit", () => {
         const items = trayMenu({ current: "CommandOrControl+Alt+G", registered: true }, actions);
-        expect(labels(items)).toEqual(["Open Genos", "Quick capture", "Shortcut…", "Quit Genos"]);
+        expect(labels(items)).toEqual(["Open Genos", "Quick capture", "Settings…", "Quit Genos"]);
         expect(items[1]!.accelerator).toBe("CommandOrControl+Alt+G");
     });
 
     it("says when the keys are taken", () => {
         const items = trayMenu({ current: "CommandOrControl+Alt+G", registered: false }, actions);
         expect(items[1]!.accelerator).toBeUndefined();
-        expect(items[2]!.label).toBe("Shortcut… (keys in use)");
+        expect(items[2]!.label).toBe("Settings… (keys in use)");
     });
 
     it("offers no developer tools when packaged", () => {

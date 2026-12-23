@@ -174,9 +174,18 @@ describe("files on disk", () => {
         const store = createStore(directory);
         expect(store.settings()).toEqual({
             shortcut: "CommandOrControl+Alt+G",
+            notifications: true,
             bounds: undefined,
         });
         expect(store.draft()).toEqual({ kind: "todo", text: "" });
+    });
+
+    it("keep notifications switched off, and on for anything else", () => {
+        const directory = folder();
+        createStore(directory).saveSettings({ notifications: false });
+        expect(createStore(directory).settings().notifications).toBe(false);
+        writeFileSync(join(directory, "settings.json"), '{"notifications":"no"}');
+        expect(createStore(directory).settings().notifications).toBe(true);
     });
 
     it("keep the draft and the shortcut for the next start", () => {

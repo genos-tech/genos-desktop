@@ -7,7 +7,7 @@ import type { Draft } from "../shared/protocol.js";
 import { parseDraft } from "./validate.js";
 
 export type Bounds = { width: number; height: number; x?: number; y?: number };
-export type Settings = { shortcut: string; bounds?: Bounds };
+export type Settings = { shortcut: string; notifications: boolean; bounds?: Bounds };
 
 const read = (file: string): unknown => {
     try {
@@ -45,6 +45,7 @@ export const createStore = (directory: string) => {
             const value = read(settingsFile) as Partial<Settings> | null;
             return {
                 shortcut: isValidAccelerator(value?.shortcut) ? value.shortcut : DEFAULT_SHORTCUT,
+                notifications: value?.notifications !== false,
                 bounds: parseBounds(value?.bounds),
             };
         },

@@ -3,7 +3,7 @@ import type { MenuItemConstructorOptions } from "electron";
 export type MenuActions = {
     openGenos(): void;
     quickCapture(): void;
-    shortcutSettings(): void;
+    settings(): void;
     back(): void;
     forward(): void;
     quit(): void;
@@ -24,9 +24,9 @@ export const trayMenu = (
         click: () => actions.quickCapture(),
     },
     {
-        id: "shortcut",
-        label: shortcut.registered ? "Shortcut…" : "Shortcut… (keys in use)",
-        click: () => actions.shortcutSettings(),
+        id: "settings",
+        label: shortcut.registered ? "Settings…" : "Settings… (keys in use)",
+        click: () => actions.settings(),
     },
     { type: "separator" },
     { id: "quit", label: "Quit Genos", click: () => actions.quit() },
@@ -37,10 +37,10 @@ export const appMenu = (
     options: { isMac: boolean; isPackaged: boolean },
     actions: MenuActions
 ): MenuItemConstructorOptions[] => {
-    const shortcutItem: MenuItemConstructorOptions = {
-        label: "Quick Capture Shortcut…",
+    const settingsItem: MenuItemConstructorOptions = {
+        label: "Settings…",
         accelerator: "CommandOrControl+,",
-        click: () => actions.shortcutSettings(),
+        click: () => actions.settings(),
     };
     const first: MenuItemConstructorOptions = options.isMac
         ? {
@@ -48,7 +48,7 @@ export const appMenu = (
               submenu: [
                   { role: "about" },
                   { type: "separator" },
-                  shortcutItem,
+                  settingsItem,
                   { type: "separator" },
                   { role: "services" },
                   { type: "separator" },
@@ -61,7 +61,7 @@ export const appMenu = (
           }
         : {
               label: "Genos",
-              submenu: [shortcutItem, { type: "separator" }, { role: "quit" }],
+              submenu: [settingsItem, { type: "separator" }, { role: "quit" }],
           };
     const view: MenuItemConstructorOptions[] = [
         { role: "reload" },

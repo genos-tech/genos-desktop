@@ -33,6 +33,8 @@ export const Channel = {
     settingsSetShortcut: "settings:set-shortcut",
     settingsRecording: "settings:recording",
     settingsReset: "settings:reset",
+    settingsSetNotifications: "settings:set-notifications",
+    settingsSetStartAtLogin: "settings:set-start-at-login",
 } as const;
 
 export const CAPTURE_KINDS = ["todo", "note"] as const;
@@ -68,3 +70,9 @@ export type ShortcutState = {
 };
 
 export type ShortcutChange = ShortcutState & { error?: "invalid" | "taken" };
+
+export type AppSettings = ShortcutState & {
+    notifications: boolean;
+    /** Null where the app cannot set it. */
+    startAtLogin: boolean | null;
+};

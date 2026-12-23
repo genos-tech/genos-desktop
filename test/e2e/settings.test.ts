@@ -1,0 +1,64 @@
+/** The settings window: notifications off and on, and starting with the computer. */
+import { expect, test } from "@playwright/test";
+
+import { startFakeSite } from "./fakeSite.js";
+import { call, launch, newDataDir, pageFor } from "./launch.js";
+
+test("notifications can be switched off, and stay off after a restart", async () => {
+    const site = await startFakeSite();
+    const dataDir = newDataDir();
+    let app = await launch(site.origin, dataDir);
+    const permission = async () =>
+        (await pageFor(app, "/workspace")).evaluate(() => Notification.permission);
+    expect(await permission()).toBe("granted");
+
+    await call(app, "openSettings");
+    let settings = await pageFor(app, "settings.html");
+    const box = () => settings.getByLabel("Show notifications");
+    await expect(box()).toBeChecked();
+    await box().uncheck();
+    await expect(settings.getByRole("status")).toHaveText("✓ Saved");
+    await expect.poll(permission).not.toBe("granted");
+    await app.close();
+
+    app = await launch(site.origin, dataDir);
+    expect(await permission()).not.toBe("granted");
+    await call(app, "openSettings");
+    settings = await pageFor(app, "settings.html");
+    await expect(box()).not.toBeChecked();
+    await box().check();
+    await expect.poll(permission).toBe("granted");
+    await app.close();
+    site.close();
+});
+
+test("starting at login is asked of the computer, and shown as it answers", async () => {
+    const site = await startFakeSite();
+    const app = await launch(site.origin);
+    // As on a Mac, with the computer's own list played by the test.
+    await app.evaluate(({ app: electron }) => {
+        Object.defineProperty(process, "platform", { value: "darwin" });
+        let open = false;
+        const asked: boolean[] = [];
+        Object.assign(globalThis, { asked });
+        electron.getLoginItemSettings = () => ({ openAtLogin: open }) as never;
+        electron.setLoginItemSettings = (next) => {
+            asked.push(next.openAtLogin!);
+            open = next.openAtLogin!;
+        };
+    });
+
+    await call(app, "openSettings");
+    const settings = await pageFor(app, "settings.html");
+    const box = settings.getByLabel("Start Genos when you log in");
+    await expect(box).not.toBeChecked();
+    await box.check();
+    await expect(settings.getByRole("status")).toHaveText("✓ Saved");
+    await box.uncheck();
+    await expect(box).not.toBeChecked();
+    expect(await app.evaluate(() => (globalThis as unknown as { asked: boolean[] }).asked)).toEqual(
+        [true, false]
+    );
+    await app.close();
+    site.close();
+});
