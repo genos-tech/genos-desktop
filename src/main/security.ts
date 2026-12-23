@@ -219,3 +219,33 @@ export const parseAppReturn = (url: string): AppReturn | null => {
     }
     return null;
 };
+
+const OPEN_LINK = `${APP_SCHEME}:/open?`;
+const MAX_LINK = 2048;
+
+/** A page of the workspace, as a path of the Genos address, or null. */
+const workspacePath = (path: string, origin: string): string | null => {
+    // One leading slash, nothing that parsers disagree about, and no hidden separator.
+    if (!/^\/workspace(?=$|[/?])/.test(path) || /[\\\s\p{Cc}]/u.test(path)) return null;
+    if (/%2f|%5c/i.test(path.split("?")[0]!)) return null;
+    const target = new URL(path, origin);
+    // Judged again after dot segments are gone.
+    const inside = /^\/workspace(\/|$)/.test(target.pathname) && target.origin === origin;
+    return inside ? target.pathname + target.search : null;
+};
+
+/**
+ * Where a link into Genos leads: the site's own address, or the app's form of it,
+ * `dev.genosai.desktop:/open?path=/workspace/...`. Anyone can make such a link, so only a page of
+ * the workspace comes out of it, to be loaded on the one Genos address.
+ */
+export const parseGenosLink = (url: string, origin: string): string | null => {
+    if (url.length > MAX_LINK) return null;
+    const parsed = parse(url);
+    if (!parsed) return null;
+    if (url.startsWith(OPEN_LINK)) {
+        if (parsed.hash || [...parsed.searchParams.keys()].join() !== "path") return null;
+        return workspacePath(parsed.searchParams.get("path")!, origin);
+    }
+    return isGenosUrl(url, origin) ? workspacePath(parsed.pathname + parsed.search, origin) : null;
+};

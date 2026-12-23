@@ -41,6 +41,7 @@ import {
     APP_SCHEME,
     isAllowedPermission,
     isGenosUrl,
+    parseGenosLink,
     isProvider,
     isSafeExternalUrl,
     isTrustedSender,
@@ -156,10 +157,29 @@ const start = (): void => {
         },
     });
 
+    // ---------------------------------------------------------------- links into Genos
+
+    /** A link that started the app, kept until its window can show it. */
+    let firstPage: string | null = null;
+
+    const openPage = (path: string) => {
+        if (!app.isReady()) {
+            firstPage = path;
+            return;
+        }
+        const wasClosed = !siteWindow;
+        if (wasClosed) firstPage = path;
+        showSite();
+        // A window that was closed loads the page as it is made.
+        if (!wasClosed) void siteWindow?.loadURL(`${origin}${path}`);
+    };
+
     /** An address of the app's own scheme, from the computer. */
     const openAppAddress = (url: string) => {
         log("app-address");
-        void signIn.returned(url);
+        const path = parseGenosLink(url, origin);
+        if (path) openPage(path);
+        else void signIn.returned(url);
     };
 
     const createSiteWindow = (): BrowserWindow => {
@@ -265,7 +285,8 @@ const start = (): void => {
             else quitting = false;
         });
         addContextMenu(contents, openExternal);
-        void window.loadURL(home);
+        void window.loadURL(firstPage ? `${origin}${firstPage}` : home);
+        firstPage = null;
         return window;
     };
 
@@ -585,6 +606,14 @@ const start = (): void => {
     app.on("open-url", (event, url) => {
         event.preventDefault();
         openAppAddress(url);
+    });
+    // A genosai.dev link itself, once the app is signed by Apple and the site lists it.
+    app.on("continue-activity", (event, type, _userInfo, details) => {
+        if (type !== "NSUserActivityTypeBrowsingWeb" || !details?.webpageURL) return;
+        const path = parseGenosLink(details.webpageURL, origin);
+        if (!path) return;
+        event.preventDefault();
+        openPage(path);
     });
     app.on("second-instance", (_event, argv) => {
         const url = argv.find((argument) => argument.startsWith(`${APP_SCHEME}:`));
