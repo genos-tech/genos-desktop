@@ -7,6 +7,7 @@ import {
     Menu,
     nativeImage,
     nativeTheme,
+    net,
     protocol,
     screen,
     session,
@@ -57,6 +58,7 @@ import { retryFailedLoads } from "./retryLoad.js";
 import { createShortcut } from "./shortcut.js";
 import { createSignInController, type Notice, type SignInQuestion } from "./signInController.js";
 import { createStore } from "./store.js";
+import { createUpdateCheck, VERSIONS_PATH } from "./update.js";
 import {
     parseDraft,
     parsePageResult,
@@ -70,6 +72,8 @@ const LOCAL_PARTITION = "genos-local";
 const REVEAL_AFTER_MS = 4000;
 /** What the no-network page asks for; the address to go back to is kept here, not in the page. */
 const RETRY_URL = localUrl("retry");
+const CHECK_UPDATE_URL = localUrl("check-update");
+const UPDATE_CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 
 const isMac = process.platform === "darwin";
 
@@ -171,12 +175,32 @@ const start = (): void => {
         },
     });
 
+    // ---------------------------------------------------------------- the lowest version
+
+    const update = createUpdateCheck({
+        version: app.getVersion(),
+        ask: async () => {
+            const answer = await net.fetch(`${apiOrigin}${VERSIONS_PATH}`, {
+                credentials: "omit",
+                redirect: "error",
+                signal: AbortSignal.timeout(10_000),
+            });
+            if (!answer.ok) throw new Error("No list");
+            return answer.json();
+        },
+        changed: (outdated) => {
+            log(outdated ? "outdated" : "current");
+            void siteWindow?.loadURL(outdated ? localUrl("update.html") : home);
+        },
+    });
+
     // ---------------------------------------------------------------- links into Genos
 
     /** A link that started the app, kept until its window can show it. */
     let firstPage: string | null = null;
 
     const openPage = (path: string) => {
+        if (update.outdated) return showSite();
         if (!app.isReady()) {
             firstPage = path;
             return;
@@ -262,6 +286,10 @@ const start = (): void => {
             if (!quitting) void window.loadURL(home);
         });
         contents.on("did-finish-load", () => {
+            // Back must not lead from "Update Genos" into Genos.
+            if (contents.getURL().startsWith(localUrl("update.html"))) {
+                contents.navigationHistory.clear();
+            }
             if (isGenosUrl(contents.getURL(), origin)) {
                 retryingOffline = false;
                 // Back must not lead to the no-network page.
@@ -284,9 +312,14 @@ const start = (): void => {
         });
         // The no-network page's button. The rule for every page stops the navigation itself.
         contents.on("will-navigate", (details) => {
-            if (details.url !== RETRY_URL || !contents.getURL().startsWith(`${LOCAL_ORIGIN}/`)) {
-                return;
+            if (!contents.getURL().startsWith(`${LOCAL_ORIGIN}/`)) return;
+            if (details.url === CHECK_UPDATE_URL) {
+                return void update.check().then(() => {
+                    // Still too old: the same page says it looked.
+                    if (update.outdated) void window.loadURL(localUrl("update.html?checked"));
+                });
             }
+            if (details.url !== RETRY_URL) return;
             // If this try fails too, the page says so.
             retryingOffline = true;
             setImmediate(() => void contents.loadURL(offlineTarget));
@@ -305,7 +338,8 @@ const start = (): void => {
             else quitting = false;
         });
         addContextMenu(contents, openExternal);
-        void window.loadURL(firstPage ? `${origin}${firstPage}` : home);
+        const first = firstPage ? `${origin}${firstPage}` : home;
+        void window.loadURL(update.outdated ? localUrl("update.html") : first);
         firstPage = null;
         return window;
     };
@@ -387,6 +421,8 @@ const start = (): void => {
     };
 
     const openCapture = () => {
+        // An app that is too old has nothing to save into: it says so instead.
+        if (update.outdated) return showSite();
         const window = (captureWindow ??= createCaptureWindow());
         const present = () => {
             const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
@@ -691,6 +727,8 @@ const start = (): void => {
         const window = createSiteWindow();
         createTray();
         captureWindow = createCaptureWindow();
+        void update.check();
+        setInterval(() => void update.check(), UPDATE_CHECK_EVERY_MS);
 
         if (!shortcut.start()) {
             window.once("show", () => {

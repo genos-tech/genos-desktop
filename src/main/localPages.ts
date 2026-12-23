@@ -18,7 +18,16 @@ const TYPES: Record<string, string> = {
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'";
 
 /** Only these names are served; anything else is not found. */
-export const OFFLINE_FILES = ["offline.html", "offline.js", "base.css", "pages.css", "logo.png"];
+/** What the Genos window itself may show of the app's own pages. */
+export const OFFLINE_FILES = [
+    "offline.html",
+    "offline.js",
+    "update.html",
+    "update.js",
+    "base.css",
+    "pages.css",
+    "logo.png",
+];
 export const LOCAL_FILES = [
     ...OFFLINE_FILES,
     "capture.html",
