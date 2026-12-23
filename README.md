@@ -43,9 +43,10 @@ CI keeps the built app as a workflow artifact for 14 days.
 
 You stay signed in the way you do in a browser. Without a network:
 
-- Opening the app shows "Genos can't be reached" with **Try again**. It also retries every 30
-  seconds and when the network comes back.
-- If the network drops while you are signed in, the Genos site's own offline screen appears.
+- Before you have signed in on the computer, the app shows "Genos can't be reached" with
+  **Try again**. It also retries every 30 seconds and when the network comes back.
+- After you have signed in, the app opens the copy of the Genos site that it saved, and that shows
+  the site's own offline screen. The same if the network drops while you use it.
 - Quick capture says "Not saved. No connection." and keeps the text.
 
 ## The shortcut
