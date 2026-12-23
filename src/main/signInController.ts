@@ -18,7 +18,8 @@ export type SignInQuestion =
       };
 
 const CHECK_MS = 10_000;
-const FINISH_MS = 30_000;
+/** Longer than the page's own requests take, so a slow answer is not called a failure. */
+const FINISH_MS = 60_000;
 
 const NAMES: Record<Provider, string> = { google: "Google", github: "GitHub" };
 
@@ -41,8 +42,10 @@ export const createSignInController = (options: {
     /** Opens a path of the Genos site in its window. */
     load: (path: string) => void;
     show: () => void;
+    /** The workspace path the window shows, or null. */
+    currentPath: () => string | null;
 }) => {
-    const { apiOrigin, flow, ask, notify, unavailable, load, show } = options;
+    const { apiOrigin, flow, ask, notify, unavailable, load, show, currentPath } = options;
     let waiting: AbortController | null = null;
     let starting = false;
     let connecting: Provider | null = null;
@@ -108,7 +111,14 @@ export const createSignInController = (options: {
 
         /** The page has the server's link: open it in the browser. */
         openConnect(url: unknown): boolean {
-            if (!connecting || !flow.openConnect(url)) return false;
+            if (!connecting) return false;
+            if (!flow.openConnect(url)) {
+                void notify({
+                    message: "Genos could not open your browser.",
+                    detail: "Try again in a moment.",
+                });
+                return false;
+            }
             wait("connect", connecting);
             return true;
         },
@@ -119,11 +129,18 @@ export const createSignInController = (options: {
             if (!done) return;
             stopWaiting();
             show();
-            if (!("cancelled" in done)) await complete(done);
+            if ("expired" in done) {
+                void notify({
+                    message: "That took too long.",
+                    detail: "Try again from the Genos window.",
+                });
+            } else if (!("cancelled" in done)) {
+                await complete(done);
+            }
         },
     };
 
-    async function complete(done: Exclude<Finished, { cancelled: true }>) {
+    async function complete(done: Exclude<Finished, { cancelled: true } | { expired: true }>) {
         const { kind, provider, code, codeVerifier, clientId, redirectUri } = done;
         const answer = await ask(
             { step: "finish", kind, code, codeVerifier, clientId, redirectUri },
@@ -131,14 +148,17 @@ export const createSignInController = (options: {
         );
         if (!answer) {
             void notify({
-                message: "Genos could not confirm the sign-in.",
+                message: `Genos could not confirm the ${kind === "login" ? "sign-in" : "connection"}.`,
                 detail: "Try again from the Genos window.",
             });
             return;
         }
         // The web app's own pages say what happened, in the person's language.
         if (!answer.ok) return load(failurePath(answer.reason ?? "failed"));
-        if (kind === "connect") return load(successPath("/workspace/integrations"));
+        // Loaded again to show the new connection, where the person is.
+        if (kind === "connect") {
+            return load(successPath(currentPath() ?? "/workspace/integrations"));
+        }
         load(successPath("/jointeam"));
         const account = answer.account;
         if (account) {

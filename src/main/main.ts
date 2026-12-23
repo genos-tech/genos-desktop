@@ -148,6 +148,12 @@ const start = (): void => {
         unavailable: signInNotice,
         load: (path) => void siteWindow?.loadURL(`${origin}${path}`),
         show: () => showSite(),
+        currentPath: () => {
+            const address = siteWindow?.webContents.getURL() ?? "";
+            if (!isGenosUrl(address, origin)) return null;
+            const { pathname, search } = new URL(address);
+            return /^\/workspace(\/|$)/.test(pathname) ? pathname + search : null;
+        },
     });
 
     /** An address of the app's own scheme, from the computer. */

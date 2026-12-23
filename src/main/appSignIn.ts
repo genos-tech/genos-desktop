@@ -30,6 +30,7 @@ export type AppParams = {
 
 export type Finished = { kind: Kind; provider: Provider } & (
     | { cancelled: true }
+    | { expired: true }
     | { code: string; codeVerifier: string; clientId: string; redirectUri: string }
 );
 
@@ -117,8 +118,8 @@ export const createAppSignIn = (options: {
             const waiting = pending;
             if (!back || !waiting?.opened || back.state !== waiting.state) return null;
             pending = null;
-            if (Date.now() > waiting.until) return null;
             const { kind, provider, verifier } = waiting;
+            if (Date.now() > waiting.until) return { kind, provider, expired: true };
             if ("error" in back) return { kind, provider, cancelled: true };
             return {
                 kind,

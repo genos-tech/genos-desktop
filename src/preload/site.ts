@@ -74,12 +74,13 @@ if (origin && window.location.origin === origin && window.top === window) {
 
         /**
          * "Connect Google" or "Connect GitHub" through the browser. `request` gets what the
-         * server needs and answers the server's link, or null.
+         * server needs and answers the server's link, or null. "unavailable": no link came.
+         * "failed": the app could not open it, and has said so.
          */
         async connectAccount(
             provider: unknown,
             request: unknown
-        ): Promise<"opened" | "unavailable"> {
+        ): Promise<"opened" | "unavailable" | "failed"> {
             if (provider !== "google" && provider !== "github") {
                 throw new TypeError("connectAccount takes google or github");
             }
@@ -90,7 +91,7 @@ if (origin && window.location.origin === origin && window.top === window) {
             const url = await (request as ConnectRequest)(params);
             if (typeof url !== "string") return "unavailable";
             const opened = await ipcRenderer.invoke(Channel.siteConnectOpen, url);
-            return opened === true ? "opened" : "unavailable";
+            return opened === true ? "opened" : "failed";
         },
 
         /**

@@ -114,11 +114,12 @@ test("Connect Google opens the server's link, and only that", async () => {
         return { foreign, off, good, params, refused };
     }, site.origin);
     expect(outcomes).toMatchObject({
-        foreign: "unavailable",
+        foreign: "failed",
         off: "unavailable",
         good: "opened",
         refused: true,
     });
+    expect((await recorded(app)).dialogs).toContain("Genos could not open your browser.");
     expect(outcomes.params).toMatchObject({
         client_id: "desktop",
         redirect_uri: "dev.genosai.desktop:/oauth",
@@ -132,6 +133,7 @@ test("Connect Google opens the server's link, and only that", async () => {
     await comeBack(
         `dev.genosai.desktop:/oauth?code=${"c".repeat(43)}&state=${outcomes.params.state}`
     );
-    await genos.waitForURL(`${site.origin}/oauth/success#next=%2Fworkspace%2Fintegrations`);
+    // Back to the page the connect was made from.
+    await genos.waitForURL(`${site.origin}/oauth/success#next=%2Fworkspace%3Fsignin`);
     expect((await questions()).at(-1)).toMatchObject({ step: "finish", kind: "connect" });
 });

@@ -16,17 +16,19 @@ const code = "c".repeat(43);
 
 const setUp = () => {
     const opened: string[] = [];
+    const browser = { opens: true };
     const notices: Notice[] = [];
     const loaded: string[] = [];
     const asked: SignInQuestion[] = [];
     const answers: (Omit<SignInAnswer, "id"> | null)[] = [];
     const unavailable = vi.fn();
     const show = vi.fn();
+    const at = { path: null as string | null };
     let press: (button: number) => void = () => {};
     let count = 0;
     const flow = createAppSignIn({
         apiOrigin: api,
-        open: (url) => (opened.push(url), true),
+        open: (url) => (opened.push(url), browser.opens),
         random: () => `${++count}`.padEnd(43, "r"),
     });
     const controller = createSignInController({
@@ -44,6 +46,7 @@ const setUp = () => {
         unavailable,
         load: (path) => loaded.push(path),
         show,
+        currentPath: () => at.path,
     });
     const back = () =>
         `${APP_REDIRECT_URI}?code=${code}&state=${new URL(opened[0]!).searchParams.get("state")}`;
@@ -57,6 +60,8 @@ const setUp = () => {
         answers,
         unavailable,
         show,
+        at,
+        browser,
         back,
         press: (button: number) => press(button),
     };
@@ -77,7 +82,7 @@ describe("a Google or GitHub button", () => {
 
     it.each([
         ["the switch is off", { ok: false, reason: "off" }],
-        ["someone is signed in", { ok: false, reason: "signed-in" }],
+        ["someone is signed in", { ok: false, reason: "signed_in" }],
         ["the site does not know the question (older site)", null],
     ])("keeps today's note when %s", async (_what, answer) => {
         t.answers.push(answer);
@@ -177,6 +182,7 @@ describe("coming back from the browser", () => {
     it("finishes a connect on the connections page", async () => {
         t.controller.beginConnect("github");
         expect(t.controller.openConnect("https://evil.example/")).toBe(false);
+        t.notices.length = 0;
         expect(t.controller.openConnect(`${api}/api/v2/oauth/app/github_app/start/?ticket=t`)).toBe(
             true
         );
@@ -187,6 +193,49 @@ describe("coming back from the browser", () => {
         );
         expect(t.asked[0]).toMatchObject({ step: "finish", kind: "connect" });
         expect(t.loaded).toEqual(["/oauth/success#next=%2Fworkspace%2Fintegrations"]);
+    });
+
+    const connect = async () => {
+        t.controller.beginConnect("github");
+        t.controller.openConnect(`${api}/api/v2/oauth/app/github/start/?ticket=t`);
+        return `${APP_REDIRECT_URI}?code=${code}&state=${"2".padEnd(43, "r")}`;
+    };
+
+    it("stays on the page a connect was made from", async () => {
+        const address = await connect();
+        t.at.path = "/workspace/tasks/project/1/task/2?x=1";
+        t.answers.push({ ok: true });
+        await t.controller.returned(address);
+        expect(t.loaded).toEqual([
+            "/oauth/success#next=%2Fworkspace%2Ftasks%2Fproject%2F1%2Ftask%2F2%3Fx%3D1",
+        ]);
+    });
+
+    it("speaks of a connection when a connect cannot be confirmed", async () => {
+        const address = await connect();
+        t.answers.push(null);
+        await t.controller.returned(address);
+        expect(t.notices.at(-1)!.message).toBe("Genos could not confirm the connection.");
+    });
+
+    it("says so when the link for a connect cannot be opened", () => {
+        t.browser.opens = false;
+        t.controller.beginConnect("google");
+        const link = `${api}/api/v2/oauth/app/google/start/?ticket=t`;
+        expect(t.controller.openConnect(link)).toBe(false);
+        expect(t.notices.map((n) => n.message)).toEqual(["Genos could not open your browser."]);
+    });
+
+    it("says so when the answer comes too late", async () => {
+        vi.useFakeTimers();
+        await signedIn();
+        vi.advanceTimersByTime(15 * 60 * 1000 + 1);
+        await t.controller.returned(t.back());
+        expect(t.asked).toHaveLength(1);
+        expect(t.show).toHaveBeenCalled();
+        expect(t.notices[0]!.signal!.aborted).toBe(true);
+        expect(t.notices.at(-1)!.message).toBe("That took too long.");
+        vi.useRealTimers();
     });
 });
 

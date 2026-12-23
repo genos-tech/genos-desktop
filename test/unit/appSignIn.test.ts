@@ -232,7 +232,10 @@ describe("one sign-in through the browser", () => {
         const { flow } = setUp();
         flow.startLogin({ provider: "google", acceptedTerms: false });
         vi.advanceTimersByTime(15 * 60 * 1000 + 1);
-        expect(flow.finish(back(`code=${code}&state=${"2".padEnd(43, "r")}`))).toBeNull();
+        const late = back(`code=${code}&state=${"2".padEnd(43, "r")}`);
+        expect(flow.finish(late)).toEqual({ kind: "login", provider: "google", expired: true });
+        // Once: the start is over.
+        expect(flow.finish(late)).toBeNull();
     });
 
     it("keeps only the newest start", () => {
@@ -293,4 +296,13 @@ describe("one sign-in through the browser", () => {
         expect(first!.get("state")).not.toBe(second!.get("state"));
         expect(first!.get("code_challenge")).not.toBe(second!.get("code_challenge"));
     });
+});
+
+describe("the reasons the Genos page gives", () => {
+    it.each(["off", "signed_in", "failed", "invalid_grant", "mfa_password_only"])(
+        "keeps %s as it is",
+        (reason) => {
+            expect(parseSignInAnswer({ id: "a", ok: false, reason })).toMatchObject({ reason });
+        }
+    );
 });
