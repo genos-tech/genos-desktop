@@ -39,7 +39,9 @@ CI keeps the built app as a workflow artifact for 14 days.
   to an app only once the app has a paid Apple signature. The app takes its own form,
   `dev.genosai.desktop:/open?path=/workspace/...` (only pages of the workspace).
 - **Passkeys.** Expected not to work without a paid Apple signature; not tried.
-- **Notifications.** Do not count on a notification from the app yet, with the window open or not.
+- **Notifications on a Mac.** The app raises them while its window is hidden; on a Mac they may
+  stay unseen until the app has a paid Apple signature (not tried). If Genos also notifies in your
+  browser on the same computer, you get one from each.
 - **Calls and the microphone.** Refused.
 - **Updates.** Download the newer build and replace the app.
 - The app's own windows and menus are in English only. The Genos site keeps your language.
@@ -88,8 +90,9 @@ The tests are in `test/`.
 
 - Every window: context isolation on, sandbox on, Node integration off. No remote module and no
   `eval`; the app runs no script of its own in the page.
-- The page gets three functions: `onCapture` (quick capture), `onSignIn` (finish a browser
-  sign-in) and `connectAccount` (start "Connect Google" or "Connect GitHub"). Each message is
+- The page gets five functions: `onCapture` (quick capture), `onSignIn` (finish a browser
+  sign-in), `connectAccount` (start "Connect Google" or "Connect GitHub"), `setUnread` (the number
+  on the Dock icon) and `showWindow` (a clicked notification). Each message is
   checked in the main process: it must come from the top frame of a window the app made, at the
   exact address, with valid arguments. Frames inside the page get nothing.
 - The browser is opened only for the Genos API's own sign-in pages. A link that comes back into

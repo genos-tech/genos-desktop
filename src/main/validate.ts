@@ -60,3 +60,9 @@ export const parseSignInAnswer = (value: unknown): SignInAnswer | null => {
     }
     return answer;
 };
+
+/** A count the page asks the app to show: a small whole number. */
+export const parseCount = (value: unknown): number | null =>
+    typeof value === "number" && Number.isInteger(value) && value >= 0 && value < 100_000
+        ? value
+        : null;
