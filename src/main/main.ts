@@ -52,7 +52,13 @@ import { retryFailedLoads } from "./retryLoad.js";
 import { createShortcut } from "./shortcut.js";
 import { createSignInController, type Notice, type SignInQuestion } from "./signInController.js";
 import { createStore } from "./store.js";
-import { parseDraft, parsePageResult, parseSignInAnswer, type SignInAnswer } from "./validate.js";
+import {
+    parseDraft,
+    parsePageResult,
+    parseCount,
+    parseSignInAnswer,
+    type SignInAnswer,
+} from "./validate.js";
 
 const SITE_PARTITION = "persist:genos";
 const LOCAL_PARTITION = "genos-local";
@@ -487,6 +493,13 @@ const start = (): void => {
         ipcMain.on(Channel.siteSignInAnswer, (event, value: unknown) => {
             const answer = fromSite(event) ? parseSignInAnswer(value) : null;
             if (answer) signInPage.receive(answer);
+        });
+        ipcMain.on(Channel.siteUnread, (event, value: unknown) => {
+            const count = fromSite(event) ? parseCount(value) : null;
+            if (count !== null) app.setBadgeCount(count);
+        });
+        ipcMain.on(Channel.siteShow, (event) => {
+            if (fromSite(event)) showSite();
         });
         ipcMain.handle(Channel.siteConnectBegin, (event, provider: unknown) => {
             if (!fromSite(event) || !isProvider(provider)) throw new Error("Refused");

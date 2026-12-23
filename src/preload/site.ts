@@ -94,6 +94,19 @@ if (origin && window.location.origin === origin && window.top === window) {
             return opened === true ? "opened" : "failed";
         },
 
+        /** The number on the Dock icon: what is unread, as the Genos page counts it. */
+        setUnread(count: unknown): void {
+            if (!Number.isInteger(count) || (count as number) < 0 || (count as number) > 99_999) {
+                throw new TypeError("setUnread takes a whole number");
+            }
+            ipcRenderer.send(Channel.siteUnread, count);
+        },
+
+        /** Brings the window forward, for a notification that was clicked. */
+        showWindow(): void {
+            ipcRenderer.send(Channel.siteShow);
+        },
+
         /**
          * Say how to save a quick capture. Returns a function that takes the handler away again,
          * for when the person signs out.

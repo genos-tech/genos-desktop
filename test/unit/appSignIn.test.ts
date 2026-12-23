@@ -10,7 +10,7 @@ import {
     PRODUCTION_API_ORIGIN,
     resolveApiOrigin,
 } from "../../src/main/security.js";
-import { parseSignInAnswer } from "../../src/main/validate.js";
+import { parseCount, parseSignInAnswer } from "../../src/main/validate.js";
 
 const api = PRODUCTION_API_ORIGIN;
 const code = "c".repeat(43);
@@ -305,4 +305,14 @@ describe("the reasons the Genos page gives", () => {
             expect(parseSignInAnswer({ id: "a", ok: false, reason })).toMatchObject({ reason });
         }
     );
+});
+
+describe("the number the page gives for the Dock", () => {
+    it.each([0, 1, 99_999])("takes %s", (count) => {
+        expect(parseCount(count)).toBe(count);
+    });
+
+    it.each([-1, 1.5, 100_000, NaN, "3", null, undefined, {}])("refuses %s", (value) => {
+        expect(parseCount(value)).toBeNull();
+    });
 });

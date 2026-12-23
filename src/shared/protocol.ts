@@ -18,6 +18,8 @@ export const Channel = {
     siteConnectBegin: "site:connect-begin",
     /** Genos page → main: open the server's link for that connect in the browser. */
     siteConnectOpen: "site:connect-open",
+    siteUnread: "site:unread",
+    siteShow: "site:show",
 
     captureLoad: "capture:load",
     captureDraft: "capture:draft",
