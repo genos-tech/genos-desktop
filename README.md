@@ -35,6 +35,9 @@ CI keeps the built app as a workflow artifact for 14 days.
 
 - **Google and GitHub sign-in and connect**, until Genos switches app sign-in on. Until then the
   buttons say that they are coming. Use email and password.
+- **Opening a genosai.dev link in the app.** It opens in your browser: macOS hands a site's links
+  to an app only once the app has a paid Apple signature. The app takes its own form,
+  `dev.genosai.desktop:/open?path=/workspace/...` (only pages of the workspace).
 - **Passkeys.** Expected not to work without a paid Apple signature; not tried.
 - **Notifications.** Do not count on a notification from the app yet, with the window open or not.
 - **Calls and the microphone.** Refused.
