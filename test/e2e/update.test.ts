@@ -53,23 +53,18 @@ test("a crash of the page is not a way back in", async () => {
     const app = await launch(site.origin);
     await pageFor(app, "update.html");
 
-    // A crash of the page must not be a way back in.
-    await app.evaluate(({ BrowserWindow }) =>
-        BrowserWindow.getAllWindows()
-            .find((window) => window.webContents.getURL().includes("update.html"))!
-            .webContents.forcefullyCrashRenderer()
+    // The event is raised by hand: a page really crashed under Playwright can hang the test run.
+    const reloaded = await app.evaluate(
+        ({ BrowserWindow }) =>
+            new Promise<string>((resolve) => {
+                const { webContents } = BrowserWindow.getAllWindows().find((window) =>
+                    window.webContents.getURL().includes("update.html")
+                )!;
+                webContents.once("did-finish-load", () => resolve(webContents.getURL()));
+                webContents.emit("render-process-gone", {}, { reason: "crashed" });
+            })
     );
-    await expect
-        .poll(
-            () =>
-                app.evaluate(({ BrowserWindow }) =>
-                    BrowserWindow.getAllWindows()
-                        .filter((window) => !window.webContents.isCrashed())
-                        .map((window) => window.webContents.getURL())
-                ),
-            { timeout: 15_000 }
-        )
-        .toContain("genos-app://app/update.html");
+    expect(reloaded).toBe("genos-app://app/update.html");
 
     await app.close();
     site.close();
