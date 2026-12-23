@@ -25,7 +25,9 @@ await build({
 });
 await build({
     ...common,
-    entryPoints: ["capture", "settings", "offline"].map((name) => `src/renderer/${name}.ts`),
+    entryPoints: ["capture", "settings", "offline", "update"].map(
+        (name) => `src/renderer/${name}.ts`
+    ),
     outdir: "dist/renderer",
     platform: "browser",
     format: "iife",
@@ -36,6 +38,7 @@ for (const file of [
     "capture.css",
     "capture.html",
     "offline.html",
+    "update.html",
     "pages.css",
     "settings.html",
 ]) {

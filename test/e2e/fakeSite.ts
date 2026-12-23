@@ -54,8 +54,15 @@ export const startFakeSite = async ({ silent = false } = {}) => {
     });
     otherSite = await listen(other);
 
+    /** What the server answers about the lowest supported version per app. */
+    const versions: { desktop?: { minimum: string } } = {};
+
     const site = createServer((request, response) => {
         if (silent) return;
+        if (request.url === "/api/v2/app/versions/") {
+            response.setHeader("content-type", "application/json");
+            return void response.end(JSON.stringify(versions));
+        }
         response.setHeader("content-type", "text/html");
         response.end(
             request.url?.startsWith("/embed")
@@ -68,6 +75,7 @@ export const startFakeSite = async ({ silent = false } = {}) => {
     return {
         origin,
         otherSite,
+        versions,
         close: () => {
             site.closeAllConnections();
             other.closeAllConnections();

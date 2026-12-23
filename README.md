@@ -45,7 +45,8 @@ CI keeps the built app as a workflow artifact for 14 days.
   stay unseen until the app has a paid Apple signature (not tried). If Genos also notifies in your
   browser on the same computer, you get one from each.
 - **Calls and the microphone.** Refused.
-- **Updates.** Download the newer build and replace the app.
+- **Updates.** Download the newer build and replace the app. An app older than Genos still takes
+  says **Update Genos** and waits for the newer build.
 - The app's own windows and menus are in English only. The Genos site keeps your language.
 
 ## Sign-in and network
