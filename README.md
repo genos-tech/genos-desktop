@@ -1,5 +1,127 @@
 # genos-desktop
 
-The Genos desktop app for Mac, Windows and Linux, built with Electron.
+The desktop app for [Genos](https://genosai.dev), built with Electron. Mac first; Windows and
+Linux later.
 
-In development. There is no release yet.
+In development. There is no release yet and no download page.
+
+The window shows the live Genos site, so the app has every feature the site has, the day it
+ships. On top of that:
+
+- **Quick capture** from any program: press the keys (**Cmd+Option+G**, changeable), type, press
+  Enter. It saves a to-do, or a note to My Notes. If saving fails, the app says why and keeps what
+  you typed, also after a restart.
+- **A menu bar icon**: open Genos, quick capture, change the keys, quit.
+- Closing the window keeps the app running. **Quit Genos** (menu bar icon or Cmd+Q) ends it.
+- Links to anywhere else open in your normal browser.
+
+![Quick capture](docs/screenshots/capture-light.png)
+
+## Try a build on a Mac
+
+CI keeps the built app as a workflow artifact for 14 days.
+
+1. Open the latest successful [CI run](../../actions/workflows/ci.yml) and download
+   `Genos-darwin-arm64-<version>.zip` (Apple Silicon) or `Genos-darwin-x64-<version>.zip` (Intel).
+2. Open the zip and move **Genos** to **Applications**.
+3. Open it. The app has no paid Apple signature, so macOS says it could not check it. Click
+   **Done**, then open **System Settings > Privacy & Security**, scroll down to **Security**, click
+   **Open Anyway** next to Genos, and confirm.
+4. macOS may ask to let Genos use its "Genos Safe Storage" key in the keychain. That key encrypts
+   the saved sign-in. A new build may ask again.
+
+## What does not work yet
+
+- **Google and GitHub sign-in.** The buttons say that they are coming. Use email and password.
+- **Passkeys.** Expected not to work without a paid Apple signature; not tried.
+- **Notifications.** Do not count on a notification from the app yet, with the window open or not.
+- **Calls and the microphone.** Refused.
+- **Updates.** Download the newer build and replace the app.
+- The app's own windows and menus are in English only. The Genos site keeps your language.
+
+## Sign-in and network
+
+You stay signed in the way you do in a browser. Without a network:
+
+- Before you have signed in on the computer, the app shows "Genos can't be reached" with
+  **Try again**. It also retries every 30 seconds and when the network comes back.
+- After you have signed in, the app opens the copy of the Genos site that it saved, and that shows
+  the site's own offline screen. The same if the network drops while you use it.
+- Quick capture says "Not saved. No connection." and keeps the text.
+
+## The shortcut
+
+It works while any other program is in front. If another program already uses the keys, the app
+says so and keeps your old ones. macOS does not report every conflict (keys that the system keeps
+for itself, for example), so if nothing happens when you press them, choose others.
+
+## How quick capture saves
+
+The desktop part never holds a password or a token. The capture window hands your words to the
+Genos page that is already signed in, and that page saves them the way it saves anything else.
+The page does this through one function, `window.genosDesktop.onCapture`, which only the app
+provides. Signed out, quick capture says so and keeps the text.
+
+The unsaved text is in `quick-capture-draft.json` in the app's data folder
+(`~/Library/Application Support/Genos`), readable by your user only.
+
+## Safety rules
+
+The tests are in `test/`.
+
+- Every window: context isolation on, sandbox on, Node integration off. No remote module and no
+  `eval`; the app runs no script of its own in the page.
+- The page gets one function (above). Each message is checked in the main process: it must come
+  from the top frame of a window the app made, at the exact address, with valid arguments. Frames
+  inside the page get nothing.
+- Only the exact Genos address opens in the window. Everything else opens in the normal browser,
+  and only `http`, `https` and `mailto` links. No page can open a window inside the app.
+- Every permission is refused except three: **notifications** (the site asks for them),
+  **writing to the clipboard** (copy buttons) and **full screen** (images and video). Reading the
+  clipboard, camera, microphone, location, devices and the rest are refused.
+- The app's own pages are served from `genos-app://app` with a fixed file list and a strict
+  content security policy.
+- Electron fuses in the packaged app: no `RunAsNode`, no `NODE_OPTIONS`, no inspector switches,
+  cookie encryption on, the app loads only from its archive and checks the archive's integrity.
+- A packaged app has no DevTools, always uses `https://genosai.dev`, and stops if started with a
+  switch for remote debugging, or one that turns off certificate checks, web security or the
+  sandbox.
+
+## Develop
+
+Node 24 (`.nvmrc`).
+
+```bash
+npm ci
+node node_modules/electron/install.js   # downloads Electron once
+npm start                               # build and run
+```
+
+For development only (ignored by a packaged app):
+
+- `GENOS_DESKTOP_URL` — another Genos address (`https`, or `http` on localhost).
+- `GENOS_DESKTOP_DATA_DIR` — another data folder.
+
+## Check
+
+```bash
+npm run typecheck && npm run lint
+npm test              # safety rules and logic (Vitest)
+npm run test:app      # the real app against a stand-in site (Playwright; on Linux use xvfb-run)
+npm run audit         # npm audit, with the accepted advisories written in scripts/audit.mjs
+```
+
+`test/e2e/stack.test.ts` drives the app against a whole Genos running locally (sign-in, restart,
+chat, notes, quick capture, no network). It is skipped unless the variables at the top of the file
+are set, so CI does not run it.
+
+## Packaging
+
+[Electron Forge](https://www.electronforge.io) (`npm run make`): it is the packaging tool that
+Electron's own documentation recommends, it sets the fuses through an official plugin, and it has
+makers for Windows and Linux for later. The app ships no third-party runtime packages. Versions are
+pinned exactly, with a lockfile.
+
+On a Mac the build is signed ad-hoc (Apple Silicon needs at least that to start an app). Signing
+with an Apple developer account and notarizing would remove the warning above and is needed for
+notifications and automatic updates.

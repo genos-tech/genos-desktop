@@ -1,0 +1,46 @@
+/** Electron Forge: how the app is packaged. */
+import { execFileSync } from "node:child_process";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { MakerZIP } from "@electron-forge/maker-zip";
+import { FusesPlugin } from "@electron-forge/plugin-fuses";
+import type { ForgeConfig } from "@electron-forge/shared-types";
+
+import { FUSES } from "./fuses.config.js";
+
+/** Only the built code and the icons go into the app. It has no packages of its own to ship. */
+const SHIPPED = /^\/(package\.json$|dist(\/|$)|assets(\/|$))/;
+
+const config: ForgeConfig = {
+    packagerConfig: {
+        name: "Genos",
+        executableName: "Genos",
+        appBundleId: "dev.genosai.desktop",
+        appCategoryType: "public.app-category.productivity",
+        icon: "assets/icon",
+        asar: true,
+        ignore: (path: string) => path !== "" && !SHIPPED.test(path),
+    },
+    makers: [new MakerZIP({}, ["darwin"])],
+    plugins: [new FusesPlugin(FUSES)],
+    hooks: {
+        // Apple Silicon starts nothing without a signature. There is no paid Apple account yet,
+        // so the app is signed "ad hoc" (no identity), after everything inside it is final.
+        postPackage: async (_config, result) => {
+            if (result.platform !== "darwin") return;
+            for (const folder of result.outputPaths) {
+                for (const name of readdirSync(folder).filter((entry) => entry.endsWith(".app"))) {
+                    const bundle = join(folder, name);
+                    execFileSync("codesign", ["--force", "--deep", "--sign", "-", bundle], {
+                        stdio: "inherit",
+                    });
+                    execFileSync("codesign", ["--verify", "--deep", "--strict", bundle], {
+                        stdio: "inherit",
+                    });
+                }
+            }
+        },
+    },
+};
+
+export default config;

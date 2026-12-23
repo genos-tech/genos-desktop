@@ -1,0 +1,69 @@
+body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    -webkit-user-select: none;
+    user-select: none;
+}
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    -webkit-app-region: drag;
+}
+.kinds {
+    display: flex;
+    -webkit-app-region: no-drag;
+}
+.kinds button {
+    border-radius: 0;
+    padding: 3px 14px;
+}
+.kinds button:first-child {
+    border-radius: 8px 0 0 8px;
+}
+.kinds button:last-child {
+    border-radius: 0 8px 8px 0;
+    border-left: 0;
+}
+.kinds button[aria-checked="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+}
+.hint {
+    font-size: 12px;
+}
+textarea {
+    flex: 1;
+    width: 100%;
+    resize: none;
+    font: inherit;
+    font-size: 15px;
+    color: var(--fg);
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    -webkit-user-select: text;
+    user-select: text;
+}
+footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+#status {
+    flex: 1;
+    font-size: 13px;
+}
+#status.ok {
+    color: var(--ok);
+    font-weight: 600;
+}
+#status.bad {
+    color: var(--bad);
+}

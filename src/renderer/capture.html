@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Quick capture</title>
+        <link rel="stylesheet" href="base.css" />
+        <link rel="stylesheet" href="capture.css" />
+    </head>
+    <body>
+        <header>
+            <div class="kinds" role="radiogroup" aria-label="Save as">
+                <button type="button" role="radio" data-kind="todo" aria-checked="true">
+                    To-do
+                </button>
+                <button type="button" role="radio" data-kind="note" aria-checked="false">
+                    Note
+                </button>
+            </div>
+            <span class="muted hint" title="Shift+Enter: new line. Esc: close. Tab: to-do or note."
+                >Enter saves</span
+            >
+        </header>
+        <textarea id="text" aria-label="What to save" spellcheck="true" autofocus></textarea>
+        <footer>
+            <span id="status" role="status" aria-live="polite"></span>
+            <button type="button" id="open" hidden>Open Genos</button>
+            <button type="button" id="save" class="primary">Save</button>
+        </footer>
+        <script src="capture.js"></script>
+    </body>
+</html>

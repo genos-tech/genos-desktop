@@ -1,0 +1,63 @@
+/** Small JSON files in the app's own data folder. */
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+
+import { DEFAULT_SHORTCUT, isValidAccelerator } from "../shared/accelerator.js";
+import type { Draft } from "../shared/protocol.js";
+import { parseDraft } from "./validate.js";
+
+export type Bounds = { width: number; height: number; x?: number; y?: number };
+export type Settings = { shortcut: string; bounds?: Bounds };
+
+const read = (file: string): unknown => {
+    try {
+        return JSON.parse(readFileSync(file, "utf8"));
+    } catch {
+        return null;
+    }
+};
+
+/** Written beside the file and then moved over it, so a crash leaves the old one whole. */
+const write = (file: string, value: unknown): void => {
+    mkdirSync(dirname(file), { recursive: true });
+    const temporary = `${file}.tmp`;
+    writeFileSync(temporary, JSON.stringify(value), { mode: 0o600 });
+    renameSync(temporary, file);
+};
+
+const parseBounds = (value: unknown): Bounds | undefined => {
+    if (typeof value !== "object" || value === null) return undefined;
+    const { width, height, x, y } = value as Record<string, unknown>;
+    if (!Number.isInteger(width) || !Number.isInteger(height)) return undefined;
+    const bounds: Bounds = { width: width as number, height: height as number };
+    if (Number.isInteger(x) && Number.isInteger(y)) {
+        bounds.x = x as number;
+        bounds.y = y as number;
+    }
+    return bounds;
+};
+
+export const createStore = (directory: string) => {
+    const settingsFile = join(directory, "settings.json");
+    const draftFile = join(directory, "quick-capture-draft.json");
+    return {
+        settings(): Settings {
+            const value = read(settingsFile) as Partial<Settings> | null;
+            return {
+                shortcut: isValidAccelerator(value?.shortcut) ? value.shortcut : DEFAULT_SHORTCUT,
+                bounds: parseBounds(value?.bounds),
+            };
+        },
+        saveSettings(change: Partial<Settings>): void {
+            write(settingsFile, { ...this.settings(), ...change });
+        },
+        draft(): Draft {
+            return parseDraft(read(draftFile)) ?? { kind: "todo", text: "" };
+        },
+        saveDraft(draft: Draft): void {
+            write(draftFile, draft);
+        },
+    };
+};
+
+export type Store = ReturnType<typeof createStore>;
