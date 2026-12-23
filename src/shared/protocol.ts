@@ -8,6 +8,17 @@ export const Channel = {
     /** Main → Genos page: save this. */
     siteCapture: "site:capture",
 
+    /** Genos page → main: it can (true) or can no longer (false) finish a browser sign-in. */
+    siteSignInReady: "site:sign-in-ready",
+    /** Main → Genos page: a question about a browser sign-in. */
+    siteSignInAsk: "site:sign-in-ask",
+    /** Genos page → main: its answer. */
+    siteSignInAnswer: "site:sign-in-answer",
+    /** Genos page → main: a new secret for "Connect Google" or "Connect GitHub". */
+    siteConnectBegin: "site:connect-begin",
+    /** Genos page → main: open the server's link for that connect in the browser. */
+    siteConnectOpen: "site:connect-open",
+
     captureLoad: "capture:load",
     captureDraft: "capture:draft",
     captureSave: "capture:save",

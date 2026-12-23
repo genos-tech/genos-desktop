@@ -1,6 +1,6 @@
 /**
- * The bridge for the Genos page: one function. It exists only in the top frame of the exact
- * Genos address; the main process checks the sender of every message again.
+ * The bridge for the Genos page: a few functions, each for one job. They exist only in the top
+ * frame of the exact Genos address; the main process checks the sender of every message again.
  */
 import { contextBridge, ipcRenderer } from "electron";
 
@@ -13,7 +13,13 @@ type Request = { id: string; kind: string; text: string };
 type Answer = { ok: boolean; reason?: string };
 type Handler = (request: { kind: string; text: string }) => Promise<Answer>;
 
+type Account = { name?: unknown; email?: unknown };
+type SignInAnswer = { ok: boolean; reason?: string; account?: Account };
+type SignInHandler = (question: Record<string, unknown>) => Promise<SignInAnswer>;
+type ConnectRequest = (params: Record<string, unknown>) => Promise<string | null>;
+
 let handler: Handler | null = null;
+let signInHandler: SignInHandler | null = null;
 
 if (origin && window.location.origin === origin && window.top === window) {
     ipcRenderer.on(Channel.siteCapture, async (_event, request: Request) => {
@@ -30,7 +36,64 @@ if (origin && window.location.origin === origin && window.top === window) {
         });
     });
 
+    ipcRenderer.on(Channel.siteSignInAsk, async (_event, asked: Record<string, unknown>) => {
+        const { id, ...question } = asked;
+        let answer: SignInAnswer = { ok: false, reason: "failed" };
+        try {
+            if (signInHandler) answer = await signInHandler(question);
+        } catch {
+            // The default answer stands.
+        }
+        const account = answer?.account;
+        ipcRenderer.send(Channel.siteSignInAnswer, {
+            id,
+            ok: answer?.ok === true,
+            reason: String(answer?.reason ?? ""),
+            account: account
+                ? { name: String(account.name ?? ""), email: String(account.email ?? "") }
+                : undefined,
+        });
+    });
+
     contextBridge.exposeInMainWorld("genosDesktop", {
+        /**
+         * Say how to finish a sign-in that goes through the browser. Returns a function that
+         * takes the handler away again.
+         */
+        onSignIn(next: unknown): () => void {
+            if (typeof next !== "function") throw new TypeError("onSignIn takes a function");
+            const mine = next as SignInHandler;
+            signInHandler = mine;
+            ipcRenderer.send(Channel.siteSignInReady, true);
+            return () => {
+                if (signInHandler !== mine) return;
+                signInHandler = null;
+                ipcRenderer.send(Channel.siteSignInReady, false);
+            };
+        },
+
+        /**
+         * "Connect Google" or "Connect GitHub" through the browser. `request` gets what the
+         * server needs and answers the server's link, or null. "unavailable": no link came.
+         * "failed": the app could not open it, and has said so.
+         */
+        async connectAccount(
+            provider: unknown,
+            request: unknown
+        ): Promise<"opened" | "unavailable" | "failed"> {
+            if (provider !== "google" && provider !== "github") {
+                throw new TypeError("connectAccount takes google or github");
+            }
+            if (typeof request !== "function") {
+                throw new TypeError("connectAccount takes a function");
+            }
+            const params = await ipcRenderer.invoke(Channel.siteConnectBegin, provider);
+            const url = await (request as ConnectRequest)(params);
+            if (typeof url !== "string") return "unavailable";
+            const opened = await ipcRenderer.invoke(Channel.siteConnectOpen, url);
+            return opened === true ? "opened" : "failed";
+        },
+
         /**
          * Say how to save a quick capture. Returns a function that takes the handler away again,
          * for when the person signs out.

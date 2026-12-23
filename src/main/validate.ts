@@ -32,3 +32,31 @@ export const parsePageResult = (value: unknown): PageResult | null => {
         : "failed";
     return { id: value.id, ok: false, reason };
 };
+
+export type Account = { name: string; email: string };
+export type SignInAnswer = { id: string; ok: boolean; reason?: string; account?: Account };
+
+/** Shown in a system dialog: no control or direction characters, and not endless. */
+const shownText = (value: unknown, limit: number): string =>
+    typeof value === "string"
+        ? value
+              .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, "")
+              .trim()
+              .slice(0, limit)
+        : "";
+
+export const parseSignInAnswer = (value: unknown): SignInAnswer | null => {
+    if (!isRecord(value) || typeof value.id !== "string" || value.id.length > 64) return null;
+    if (typeof value.ok !== "boolean") return null;
+    const answer: SignInAnswer = { id: value.id, ok: value.ok };
+    if (!value.ok) {
+        const reason = value.reason;
+        answer.reason =
+            typeof reason === "string" && /^[a-z_]{1,40}$/.test(reason) ? reason : "failed";
+    }
+    if (isRecord(value.account)) {
+        const email = shownText(value.account.email, 254);
+        if (email) answer.account = { name: shownText(value.account.name, 100), email };
+    }
+    return answer;
+};

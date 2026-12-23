@@ -81,6 +81,10 @@ jobs:
                   codesign --verify --deep --strict --verbose=2 "$APP"
                   codesign -dv --verbose=4 "$APP" 2>&1 | grep -E "Identifier|Signature|flags"
                   lipo -archs "$APP/Contents/MacOS/Genos"
+            - name: Check that sign-in links are registered for the app
+              run: >
+                  plutil -extract CFBundleURLTypes json -o - "$APP/Contents/Info.plist" |
+                  grep -F '"dev.genosai.desktop"'
             - name: Check the fuses
               run: npx @electron/fuses read --app "$APP"
             - name: Start the app once and see its window

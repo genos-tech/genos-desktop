@@ -1,0 +1,136 @@
+/**
+ * One sign-in (or "Connect Google" / "Connect GitHub") through the normal browser (MIP-3495).
+ *
+ * The secret (the PKCE verifier) is made and kept here. The browser gets only its hash. When the
+ * browser comes back with a code for our own state, code and secret are given out once, for the
+ * signed-in Genos page to swap: the server takes the swap from that page only.
+ */
+import { createHash, randomBytes } from "node:crypto";
+
+import {
+    APP_CLIENT_ID,
+    APP_REDIRECT_URI,
+    parseAppReturn,
+    parseConnectUrl,
+    type Provider,
+} from "./security.js";
+
+/** Longer than the server waits for any step, so the server's answer is the one that counts. */
+export const SIGN_IN_MS = 15 * 60 * 1000;
+
+export type Kind = "login" | "connect";
+
+export type AppParams = {
+    client_id: string;
+    redirect_uri: string;
+    code_challenge: string;
+    code_challenge_method: "S256";
+    state: string;
+};
+
+export type Finished = { kind: Kind; provider: Provider } & (
+    | { cancelled: true }
+    | { expired: true }
+    | { code: string; codeVerifier: string; clientId: string; redirectUri: string }
+);
+
+type Pending = {
+    kind: Kind;
+    provider: Provider;
+    verifier: string;
+    state: string;
+    /** The browser was opened: only then can a return belong to it. */
+    opened: boolean;
+    until: number;
+};
+
+export const createAppSignIn = (options: {
+    apiOrigin: string;
+    /** Opens the normal browser. False when it was not opened. */
+    open: (url: string) => boolean;
+    /** 43 URL-safe characters from the system's random source. */
+    random?: () => string;
+}) => {
+    const { apiOrigin, open } = options;
+    const random = options.random ?? (() => randomBytes(32).toString("base64url"));
+    let pending: Pending | null = null;
+
+    /** A new secret and state. An earlier start is forgotten. */
+    const begin = (kind: Kind, provider: Provider): AppParams => {
+        const verifier = random();
+        const state = random();
+        pending = {
+            kind,
+            provider,
+            verifier,
+            state,
+            opened: false,
+            until: Date.now() + SIGN_IN_MS,
+        };
+        return {
+            client_id: APP_CLIENT_ID,
+            redirect_uri: APP_REDIRECT_URI,
+            code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+            code_challenge_method: "S256",
+            state,
+        };
+    };
+
+    let lastUrl = "";
+    const openInBrowser = (url: string): boolean => {
+        if (!pending || !open(url)) return false;
+        pending.opened = true;
+        lastUrl = url;
+        return true;
+    };
+
+    return {
+        startLogin(login: { provider: Provider; acceptedTerms: boolean }): boolean {
+            const url = new URL(`/api/v2/oauth/app/${login.provider}/start/`, apiOrigin);
+            for (const [name, value] of Object.entries(begin("login", login.provider))) {
+                url.searchParams.set(name, value);
+            }
+            if (login.acceptedTerms) url.searchParams.set("accepted_terms", "true");
+            return openInBrowser(url.href);
+        },
+
+        /** What the signed-in page sends the server to get a start link. */
+        beginConnect(provider: Provider): AppParams {
+            return begin("connect", provider);
+        },
+
+        /** Opens that link, if it is the server's own for the connect just begun. */
+        openConnect(url: unknown): boolean {
+            if (pending?.kind !== "connect" || pending.opened) return false;
+            const link = parseConnectUrl(url, apiOrigin, pending.provider);
+            return !!link && openInBrowser(link);
+        },
+
+        /** The same address once more, for a browser tab that was closed. */
+        openAgain(): void {
+            // A connect's link works once, so only a sign-in can be opened again.
+            if (pending?.kind === "login" && pending.opened) open(lastUrl);
+        },
+
+        /** The browser came back. Null for anything that is not the answer to our start. */
+        finish(url: string): Finished | null {
+            const back = parseAppReturn(url);
+            const waiting = pending;
+            if (!back || !waiting?.opened || back.state !== waiting.state) return null;
+            pending = null;
+            const { kind, provider, verifier } = waiting;
+            if (Date.now() > waiting.until) return { kind, provider, expired: true };
+            if ("error" in back) return { kind, provider, cancelled: true };
+            return {
+                kind,
+                provider,
+                code: back.code,
+                codeVerifier: verifier,
+                clientId: APP_CLIENT_ID,
+                redirectUri: APP_REDIRECT_URI,
+            };
+        },
+    };
+};
+
+export type AppSignIn = ReturnType<typeof createAppSignIn>;

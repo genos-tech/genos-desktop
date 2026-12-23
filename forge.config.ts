@@ -18,6 +18,8 @@ const config: ForgeConfig = {
         appBundleId: "dev.genosai.desktop",
         appCategoryType: "public.app-category.productivity",
         icon: "assets/icon",
+        // The address the browser comes back to after a sign-in.
+        protocols: [{ name: "Genos", schemes: ["dev.genosai.desktop"] }],
         asar: true,
         ignore: (path: string) => path !== "" && !SHIPPED.test(path),
     },
