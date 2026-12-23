@@ -49,6 +49,8 @@ import { parseDraft, parsePageResult } from "./validate.js";
 const SITE_PARTITION = "persist:genos";
 const LOCAL_PARTITION = "genos-local";
 const REVEAL_AFTER_MS = 4000;
+/** What the no-network page asks for; the address to go back to is kept here, not in the page. */
+const RETRY_URL = localUrl("retry");
 
 const isMac = process.platform === "darwin";
 
@@ -69,6 +71,7 @@ const start = (): void => {
     let quitting = false;
     let signInNoticeOpen = false;
     let retryingOffline = false;
+    let offlineTarget = home;
 
     const openExternal = (url: string) => {
         if (isSafeExternalUrl(url) && mayOpenExternal()) void shell.openExternal(url);
@@ -162,14 +165,19 @@ const start = (): void => {
         contents.on("did-fail-load", (_event, code, _description, url, isMainFrame) => {
             // -3 is a load that was cancelled, for example by the next one.
             if (!isMainFrame || code === -3 || !/^https?:/.test(url)) return;
-            const to = isGenosUrl(url, origin) ? url : home;
-            const tried = retryingOffline ? "&tried" : "";
+            offlineTarget = isGenosUrl(url, origin) ? url : home;
             log("page-offline");
-            void window.loadURL(`${localUrl("offline.html")}?to=${encodeURIComponent(to)}${tried}`);
+            const tried = retryingOffline ? "?tried" : "";
+            void window.loadURL(`${localUrl("offline.html")}${tried}`);
         });
-        // The offline page's own button: if that try fails, the page says so.
-        contents.on("will-navigate", () => {
-            if (contents.getURL().startsWith(`${LOCAL_ORIGIN}/`)) retryingOffline = true;
+        // The no-network page's button. The rule for every page stops the navigation itself.
+        contents.on("will-navigate", (details) => {
+            if (details.url !== RETRY_URL || !contents.getURL().startsWith(`${LOCAL_ORIGIN}/`)) {
+                return;
+            }
+            // If this try fails too, the page says so.
+            retryingOffline = true;
+            setImmediate(() => void contents.loadURL(offlineTarget));
         });
         contents.on("will-prevent-unload", (event) => {
             const leave = dialog.showMessageBoxSync(window, {

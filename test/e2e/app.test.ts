@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createServer } from "node:http";
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 
 import { startFakeSite } from "./fakeSite.js";
@@ -182,6 +183,23 @@ test("without a network there is a message, not an empty window", async () => {
     await page.click("#retry");
     await expect(page.locator("#status")).toContainText("Still no connection");
     expect((await recorded(app)).external).toEqual([]);
+
+    // The network comes back: the button returns to Genos.
+    const back = createServer((_request, response) => {
+        response.setHeader("content-type", "text/html");
+        response.end("<!doctype html><h1>Back</h1>");
+    });
+    await new Promise<void>((done) =>
+        back.listen(Number(new URL(offline.origin).port), "127.0.0.1", done)
+    );
+    try {
+        await page.click("#retry");
+        await expect(page.locator("h1")).toHaveText("Back");
+        expect(page.url()).toBe(`${offline.origin}/workspace`);
+    } finally {
+        back.closeAllConnections();
+        back.close();
+    }
 });
 
 test("a window appears even when the site does not answer", async () => {
