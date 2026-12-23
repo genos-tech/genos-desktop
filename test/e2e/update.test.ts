@@ -46,3 +46,31 @@ test("too old: Update Genos, until the server takes this version again", async (
     await app.close();
     site.close();
 });
+
+test("a crash of the page is not a way back in", async () => {
+    const site = await startFakeSite();
+    site.versions.desktop = { minimum: "999.0.0" };
+    const app = await launch(site.origin);
+    await pageFor(app, "update.html");
+
+    // A crash of the page must not be a way back in.
+    await app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()
+            .find((window) => window.webContents.getURL().includes("update.html"))!
+            .webContents.forcefullyCrashRenderer()
+    );
+    await expect
+        .poll(
+            () =>
+                app.evaluate(({ BrowserWindow }) =>
+                    BrowserWindow.getAllWindows()
+                        .filter((window) => !window.webContents.isCrashed())
+                        .map((window) => window.webContents.getURL())
+                ),
+            { timeout: 15_000 }
+        )
+        .toContain("genos-app://app/update.html");
+
+    await app.close();
+    site.close();
+});

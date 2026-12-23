@@ -107,6 +107,10 @@ const start = (): void => {
 
     // ---------------------------------------------------------------- the Genos window
 
+    /** Every load of a Genos page goes through here: an app that is too old gets none. */
+    const loadSite = (window: BrowserWindow | null, url: string) =>
+        void window?.loadURL(update.outdated ? localUrl("update.html") : url);
+
     const showSite = () => {
         const window = siteWindow ?? createSiteWindow();
         if (window.isMinimized()) window.restore();
@@ -165,7 +169,7 @@ const start = (): void => {
         ask: (question, timeoutMs) => signInPage.ask(question, timeoutMs),
         notify,
         unavailable: signInNotice,
-        load: (path) => void siteWindow?.loadURL(`${origin}${path}`),
+        load: (path) => loadSite(siteWindow, `${origin}${path}`),
         show: () => showSite(),
         currentPath: () => {
             const address = siteWindow?.webContents.getURL() ?? "";
@@ -190,7 +194,9 @@ const start = (): void => {
         },
         changed: (outdated) => {
             log(outdated ? "outdated" : "current");
-            void siteWindow?.loadURL(outdated ? localUrl("update.html") : home);
+            // A quick capture that is open has nothing to save into; its text is kept.
+            if (outdated) captureWindow?.hide();
+            loadSite(siteWindow, home);
         },
     });
 
@@ -209,7 +215,7 @@ const start = (): void => {
         if (wasClosed) firstPage = path;
         showSite();
         // A window that was closed loads the page as it is made.
-        if (!wasClosed) void siteWindow?.loadURL(`${origin}${path}`);
+        if (!wasClosed) loadSite(siteWindow, `${origin}${path}`);
     };
 
     /** An address of the app's own scheme, from the computer. */
@@ -283,7 +289,7 @@ const start = (): void => {
         contents.on("did-navigate", pageGone);
         contents.on("render-process-gone", () => {
             pageGone();
-            if (!quitting) void window.loadURL(home);
+            if (!quitting) loadSite(window, home);
         });
         contents.on("did-finish-load", () => {
             // Back must not lead from "Update Genos" into Genos.
@@ -314,15 +320,16 @@ const start = (): void => {
         contents.on("will-navigate", (details) => {
             if (!contents.getURL().startsWith(`${LOCAL_ORIGIN}/`)) return;
             if (details.url === CHECK_UPDATE_URL) {
-                return void update.check().then(() => {
-                    // Still too old: the same page says it looked.
-                    if (update.outdated) void window.loadURL(localUrl("update.html?checked"));
+                return void update.check().then((answered) => {
+                    // Still too old: the same page says what came of the look.
+                    const result = answered ? "checked" : "unreached";
+                    if (update.outdated) void window.loadURL(localUrl(`update.html?${result}`));
                 });
             }
             if (details.url !== RETRY_URL) return;
             // If this try fails too, the page says so.
             retryingOffline = true;
-            setImmediate(() => void contents.loadURL(offlineTarget));
+            setImmediate(() => loadSite(window, offlineTarget));
         });
         contents.on("will-prevent-unload", (event) => {
             // The window may be hidden; the question must be seen.
@@ -339,7 +346,7 @@ const start = (): void => {
         });
         addContextMenu(contents, openExternal);
         const first = firstPage ? `${origin}${firstPage}` : home;
-        void window.loadURL(update.outdated ? localUrl("update.html") : first);
+        loadSite(window, first);
         firstPage = null;
         return window;
     };
@@ -635,7 +642,7 @@ const start = (): void => {
             // The same rule as a link in the window: loadURL below would not ask it again.
             const where = classifyNavigation(url, origin);
             if (where === "inside") {
-                void siteWindow?.loadURL(url);
+                loadSite(siteWindow, url);
                 showSite();
             } else if (where === "sign-in") {
                 void signIn.providerPage(url);

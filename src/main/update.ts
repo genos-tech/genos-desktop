@@ -34,19 +34,22 @@ export const createUpdateCheck = (options: {
         get outdated() {
             return outdated;
         },
-        async check(): Promise<void> {
+        /** True when the server's list was had, whatever it said. */
+        async check(): Promise<boolean> {
             let body: unknown;
             try {
                 body = await options.ask();
             } catch {
-                return;
+                return false;
             }
-            if (!isList(body)) return;
+            if (!isList(body)) return false;
             const minimum = parseMinimum(body);
             const next = !!minimum && isBelow(options.version, minimum);
-            if (next === outdated) return;
-            outdated = next;
-            options.changed(outdated);
+            if (next !== outdated) {
+                outdated = next;
+                options.changed(outdated);
+            }
+            return true;
         },
     };
 };

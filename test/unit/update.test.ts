@@ -64,6 +64,14 @@ describe("asking the server", () => {
         expect(changed.mock.calls).toEqual([[true], [false]]);
     });
 
+    it("says whether it got an answer", async () => {
+        const { update } = check([new Error("offline"), "<html>", needs, needs]);
+        await expect(update.check()).resolves.toBe(false);
+        await expect(update.check()).resolves.toBe(false);
+        await expect(update.check()).resolves.toBe(true);
+        await expect(update.check()).resolves.toBe(true);
+    });
+
     it("locks nobody out, and lets nobody in, when the server cannot be asked", async () => {
         const offline = new Error("offline");
         const { update, changed } = check([offline, needs, offline, "<html>"]);
