@@ -45,6 +45,13 @@ test("a hidden window can notify, be brought forward, and put a number on the Do
     );
     await expect.poll(() => isShown(app, "/workspace")).toBe(true);
 
+    // A new page starts from nothing: no number of an account that has left stays on the Dock.
+    await page.evaluate(() =>
+        (window as unknown as { genosDesktop: Bridge }).genosDesktop.setUnread(5)
+    );
+    await page.reload();
+    await expect.poll(badges).toEqual([3, 0, 5, 0]);
+
     await app.close();
     site.close();
 });

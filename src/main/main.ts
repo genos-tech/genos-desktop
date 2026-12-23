@@ -239,6 +239,8 @@ const start = (): void => {
             capture.pageLost();
             signInReady = false;
             signInPage.lost();
+            // The new page puts its own number there.
+            app.setBadgeCount(0);
         };
         // Only when a new page really arrives: a link that the app stops starts a navigation
         // too, and leaves the signed-in page where it was.
