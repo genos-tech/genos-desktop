@@ -1,0 +1,26 @@
+/** The bridge for the app's own pages (quick capture, settings, no network). */
+import { contextBridge, ipcRenderer } from "electron";
+
+import { Channel, type CaptureKind, type CaptureResult } from "../shared/protocol.js";
+
+contextBridge.exposeInMainWorld("genosLocal", {
+    loadCapture: () => ipcRenderer.invoke(Channel.captureLoad),
+    keepDraft: (kind: CaptureKind, text: string) =>
+        ipcRenderer.invoke(Channel.captureDraft, { kind, text }),
+    save: (kind: CaptureKind, text: string): Promise<CaptureResult> =>
+        ipcRenderer.invoke(Channel.captureSave, { kind, text }),
+    hide: () => ipcRenderer.send(Channel.captureHide),
+    openGenos: () => ipcRenderer.send(Channel.captureOpenGenos),
+    onShown: (callback: (state: unknown) => void) => {
+        ipcRenderer.on(Channel.captureShown, (_event, state) => callback(state));
+    },
+    onLate: (callback: (result: CaptureResult) => void) => {
+        ipcRenderer.on(Channel.captureLate, (_event, result) => callback(result));
+    },
+
+    settings: () => ipcRenderer.invoke(Channel.settingsGet),
+    setShortcut: (accelerator: string) =>
+        ipcRenderer.invoke(Channel.settingsSetShortcut, accelerator),
+    setRecording: (recording: boolean) => ipcRenderer.invoke(Channel.settingsRecording, recording),
+    resetShortcut: () => ipcRenderer.invoke(Channel.settingsReset),
+});

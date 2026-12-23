@@ -1,0 +1,74 @@
+:root {
+    color-scheme: light dark;
+    --bg: #ffffff;
+    --fg: #1c1b22;
+    --muted: #5d5a6b;
+    --line: #dcd9e6;
+    --field: #f7f5fc;
+    --accent: #6d28d9;
+    --on-accent: #ffffff;
+    --ok: #15803d;
+    --bad: #b91c1c;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #17161c;
+        --fg: #eceaf3;
+        --muted: #aaa6ba;
+        --line: #38354a;
+        --field: #211f2a;
+        --accent: #b794f6;
+        --on-accent: #17161c;
+        --ok: #4ade80;
+        --bad: #f87171;
+    }
+}
+* {
+    box-sizing: border-box;
+}
+html,
+body {
+    margin: 0;
+    height: 100%;
+}
+body {
+    background: var(--bg);
+    color: var(--fg);
+    font:
+        14px/1.45 system-ui,
+        -apple-system,
+        "Segoe UI",
+        sans-serif;
+}
+button {
+    font: inherit;
+    color: var(--fg);
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 14px;
+    cursor: pointer;
+}
+button:hover:not(:disabled) {
+    border-color: var(--accent);
+}
+button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+}
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.muted {
+    color: var(--muted);
+}
+[hidden] {
+    display: none !important;
+}

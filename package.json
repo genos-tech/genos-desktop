@@ -1,0 +1,51 @@
+{
+    "name": "genos-desktop",
+    "productName": "Genos",
+    "version": "0.1.0",
+    "description": "The Genos desktop app",
+    "private": true,
+    "license": "UNLICENSED",
+    "author": "Genos",
+    "type": "module",
+    "main": "dist/main/main.js",
+    "engines": {
+        "node": ">=22.13.0"
+    },
+    "scripts": {
+        "build": "node scripts/build.mjs",
+        "start": "npm run build && electron .",
+        "typecheck": "tsc -p tsconfig.json",
+        "lint": "eslint . && prettier --check .",
+        "format": "prettier --write .",
+        "test": "vitest run",
+        "test:app": "npm run build && playwright test",
+        "audit": "node scripts/audit.mjs",
+        "package": "npm run build && electron-forge package",
+        "make": "npm run build && electron-forge make"
+    },
+    "devDependencies": {
+        "@electron-forge/cli": "8.1.2",
+        "@electron-forge/maker-zip": "8.1.2",
+        "@electron-forge/plugin-fuses": "8.1.2",
+        "@electron-forge/shared-types": "8.1.2",
+        "@electron/fuses": "2.1.3",
+        "@eslint/js": "10.0.1",
+        "@playwright/test": "1.66.1",
+        "@types/node": "24.19.5",
+        "electron": "45.8.2",
+        "esbuild": "0.28.2",
+        "eslint": "10.17.0",
+        "globals": "17.15.1",
+        "prettier": "3.10.3",
+        "typescript": "6.0.3",
+        "typescript-eslint": "8.77.0",
+        "vitest": "5.1.2"
+    },
+    "allowScripts": {
+        "esbuild@0.28.2": true,
+        "electron@45.8.2": true
+    },
+    "overrides": {
+        "tar": "8.1.12"
+    }
+}

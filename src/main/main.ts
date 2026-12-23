@@ -1,0 +1,535 @@
+import {
+    app,
+    BrowserWindow,
+    dialog,
+    globalShortcut,
+    ipcMain,
+    Menu,
+    nativeImage,
+    nativeTheme,
+    protocol,
+    screen,
+    session,
+    shell,
+    Tray,
+    type IpcMainEvent,
+    type IpcMainInvokeEvent,
+    type WebContents,
+} from "electron";
+
+import { DEFAULT_SHORTCUT } from "../shared/accelerator.js";
+import { Channel, type CaptureState, type ShortcutState } from "../shared/protocol.js";
+import { createCapture } from "./capture.js";
+import { addContextMenu } from "./contextMenu.js";
+import {
+    LOCAL_FILES,
+    LOCAL_ORIGIN,
+    LOCAL_SCHEME,
+    localUrl,
+    OFFLINE_FILES,
+    serveLocalPages,
+} from "./localPages.js";
+import { appMenu, trayMenu, type MenuActions } from "./menus.js";
+import { fromApp } from "./paths.js";
+import { windowPreferences } from "./preferences.js";
+import {
+    classifyNavigation,
+    createRateLimit,
+    FORBIDDEN_SWITCHES,
+    isAllowedPermission,
+    isGenosUrl,
+    isSafeExternalUrl,
+    isTrustedSender,
+    resolveOrigin,
+} from "./security.js";
+import { createShortcut } from "./shortcut.js";
+import { createStore } from "./store.js";
+import { parseDraft, parsePageResult } from "./validate.js";
+
+const SITE_PARTITION = "persist:genos";
+const LOCAL_PARTITION = "genos-local";
+const REVEAL_AFTER_MS = 4000;
+
+const isMac = process.platform === "darwin";
+
+/** Plain lines for a person or a build check to read. Never an address: it may carry a secret. */
+const log = (what: string) => console.log(`genos-desktop: ${what}`);
+
+const start = (): void => {
+    const origin = resolveOrigin(app.isPackaged, process.env.GENOS_DESKTOP_URL);
+    const home = `${origin}/workspace`;
+    const store = createStore(app.getPath("userData"));
+    const mayOpenExternal = createRateLimit(5, 10_000);
+
+    let siteWindow: BrowserWindow | null = null;
+    let captureWindow: BrowserWindow | null = null;
+    let settingsWindow: BrowserWindow | null = null;
+    let tray: Tray | null = null;
+    let pageReady = false;
+    let quitting = false;
+    let signInNoticeOpen = false;
+    let retryingOffline = false;
+
+    const openExternal = (url: string) => {
+        if (isSafeExternalUrl(url) && mayOpenExternal()) void shell.openExternal(url);
+    };
+
+    // ---------------------------------------------------------------- the Genos window
+
+    const showSite = () => {
+        const window = siteWindow ?? createSiteWindow();
+        if (window.isMinimized()) window.restore();
+        window.show();
+        window.focus();
+    };
+
+    const signInNotice = () => {
+        if (signInNoticeOpen || !siteWindow) return;
+        signInNoticeOpen = true;
+        void dialog
+            .showMessageBox(siteWindow, {
+                type: "info",
+                message: "Google and GitHub sign-in are coming to the desktop app.",
+                detail: "For now, use your email and password here. To connect Google or GitHub, use Genos in your browser.",
+                buttons: ["OK"],
+            })
+            .finally(() => (signInNoticeOpen = false));
+    };
+
+    const createSiteWindow = (): BrowserWindow => {
+        const bounds = store.settings().bounds ?? { width: 1280, height: 820 };
+        const window = new BrowserWindow({
+            ...bounds,
+            minWidth: 420,
+            minHeight: 500,
+            show: false,
+            title: "Genos",
+            backgroundColor: nativeTheme.shouldUseDarkColors ? "#17161c" : "#ffffff",
+            webPreferences: windowPreferences({
+                preload: fromApp("dist", "preload", "site.cjs"),
+                partition: SITE_PARTITION,
+                isPackaged: app.isPackaged,
+                args: [`--genos-origin=${origin}`],
+            }),
+        });
+        siteWindow = window;
+        const contents = window.webContents;
+
+        // Shown when the page has drawn, or after a few seconds: on a very slow network an app
+        // with no window would look as if it never opened.
+        let revealed = false;
+        const reveal = () => {
+            if (revealed || window.isDestroyed()) return;
+            revealed = true;
+            window.show();
+            log("window-shown");
+        };
+        window.once("ready-to-show", reveal);
+        setTimeout(reveal, REVEAL_AFTER_MS);
+        window.on("close", (event) => {
+            store.saveSettings({ bounds: window.getNormalBounds() });
+            if (quitting) return;
+            // Closing the window leaves the app running in the menu bar.
+            event.preventDefault();
+            // Closed before its first showing: it must not appear by itself later.
+            revealed = true;
+            if (window.isFullScreen()) {
+                window.once("leave-full-screen", () => window.hide());
+                window.setFullScreen(false);
+            } else {
+                window.hide();
+            }
+        });
+        window.on("closed", () => (siteWindow = null));
+
+        const pageGone = () => {
+            pageReady = false;
+            capture.pageLost();
+        };
+        contents.on("did-start-navigation", (details) => {
+            if (details.isMainFrame && !details.isSameDocument) pageGone();
+        });
+        contents.on("render-process-gone", () => {
+            pageGone();
+            if (!quitting) void window.loadURL(home);
+        });
+        contents.on("did-finish-load", () => {
+            if (isGenosUrl(contents.getURL(), origin)) {
+                retryingOffline = false;
+                log("page-loaded");
+            }
+        });
+        contents.on("did-fail-load", (_event, code, _description, url, isMainFrame) => {
+            // -3 is a load that was cancelled, for example by the next one.
+            if (!isMainFrame || code === -3 || !/^https?:/.test(url)) return;
+            const to = isGenosUrl(url, origin) ? url : home;
+            const tried = retryingOffline ? "&tried" : "";
+            log("page-offline");
+            void window.loadURL(`${localUrl("offline.html")}?to=${encodeURIComponent(to)}${tried}`);
+        });
+        // The offline page's own button: if that try fails, the page says so.
+        contents.on("will-navigate", () => {
+            if (contents.getURL().startsWith(`${LOCAL_ORIGIN}/`)) retryingOffline = true;
+        });
+        contents.on("will-prevent-unload", (event) => {
+            const leave = dialog.showMessageBoxSync(window, {
+                type: "warning",
+                message: "Genos may have changes that are not saved yet.",
+                buttons: ["Stay", "Leave"],
+                defaultId: 0,
+                cancelId: 0,
+            });
+            if (leave === 1) event.preventDefault();
+            else quitting = false;
+        });
+        addContextMenu(contents, openExternal);
+        void window.loadURL(home);
+        return window;
+    };
+
+    // ---------------------------------------------------------------- quick capture
+
+    const captureState = (): CaptureState => ({ draft: store.draft(), saving: capture.saving });
+
+    const capture = createCapture({
+        store,
+        send: (request) => {
+            const contents = siteWindow?.webContents;
+            if (!contents || !pageReady || !isGenosUrl(contents.getURL(), origin)) return false;
+            contents.send(Channel.siteCapture, request);
+            return true;
+        },
+        onLate: (result) => captureWindow?.webContents.send(Channel.captureLate, result),
+        timeoutMs: app.isPackaged
+            ? undefined
+            : Number(process.env.GENOS_DESKTOP_CAPTURE_TIMEOUT_MS) || undefined,
+    });
+
+    const createLocalWindow = (
+        page: string,
+        options: Electron.BrowserWindowConstructorOptions
+    ): BrowserWindow => {
+        const window = new BrowserWindow({
+            show: false,
+            resizable: false,
+            minimizable: false,
+            maximizable: false,
+            fullscreenable: false,
+            backgroundColor: nativeTheme.shouldUseDarkColors ? "#17161c" : "#ffffff",
+            ...options,
+            webPreferences: windowPreferences({
+                preload: fromApp("dist", "preload", "local.cjs"),
+                partition: LOCAL_PARTITION,
+                isPackaged: app.isPackaged,
+            }),
+        });
+        void window.loadURL(localUrl(page));
+        return window;
+    };
+
+    const createCaptureWindow = (): BrowserWindow => {
+        const window = createLocalWindow("capture.html", {
+            width: 520,
+            height: 230,
+            frame: false,
+            title: "Quick capture",
+            alwaysOnTop: true,
+            skipTaskbar: true,
+            // A panel takes the keys without bringing the whole app forward, and hands them
+            // back to the program the person was in.
+            ...(isMac ? { type: "panel" as const } : {}),
+        });
+        if (isMac) {
+            window.setVisibleOnAllWorkspaces(true, {
+                visibleOnFullScreen: true,
+                skipTransformProcessType: true,
+            });
+        }
+        window.on("close", (event) => {
+            if (quitting) return;
+            event.preventDefault();
+            window.hide();
+        });
+        window.on("closed", () => (captureWindow = null));
+        return window;
+    };
+
+    const openCapture = () => {
+        const window = (captureWindow ??= createCaptureWindow());
+        const present = () => {
+            const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+            const [width] = window.getSize();
+            window.setPosition(
+                Math.round(area.x + (area.width - width!) / 2),
+                Math.round(area.y + area.height * 0.22)
+            );
+            window.webContents.send(Channel.captureShown, captureState());
+            window.show();
+            window.focus();
+        };
+        if (window.webContents.isLoading()) window.webContents.once("did-finish-load", present);
+        else present();
+    };
+
+    // ---------------------------------------------------------------- the shortcut
+
+    const shortcut = createShortcut(globalShortcut, store.settings().shortcut, openCapture);
+
+    const shortcutState = (): ShortcutState => ({
+        shortcut: shortcut.current,
+        registered: shortcut.registered,
+        isDefault: shortcut.current === DEFAULT_SHORTCUT,
+        isMac,
+    });
+
+    const changeShortcut = (next: unknown) => {
+        const outcome = shortcut.change(next as string);
+        if (outcome === "ok") store.saveSettings({ shortcut: shortcut.current });
+        refreshTray();
+        return { ...shortcutState(), error: outcome === "ok" ? undefined : outcome };
+    };
+
+    const openSettings = () => {
+        if (!settingsWindow) {
+            settingsWindow = createLocalWindow("settings.html", {
+                width: 420,
+                height: 280,
+                title: "Quick capture shortcut",
+            });
+            settingsWindow.setMenuBarVisibility(false);
+            settingsWindow.once("ready-to-show", () => settingsWindow?.show());
+            settingsWindow.on("closed", () => {
+                settingsWindow = null;
+                // It may have been closed while waiting for new keys.
+                if (!quitting) {
+                    shortcut.start();
+                    refreshTray();
+                }
+            });
+        } else {
+            settingsWindow.show();
+            settingsWindow.focus();
+        }
+    };
+
+    // ---------------------------------------------------------------- menus
+
+    const actions: MenuActions = {
+        openGenos: showSite,
+        quickCapture: openCapture,
+        shortcutSettings: openSettings,
+        back: () => siteWindow?.webContents.navigationHistory.goBack(),
+        forward: () => siteWindow?.webContents.navigationHistory.goForward(),
+        quit: () => app.quit(),
+    };
+
+    const refreshTray = () => {
+        tray?.setContextMenu(Menu.buildFromTemplate(trayMenu(shortcut, actions)));
+    };
+
+    const createTray = () => {
+        const icon = nativeImage.createFromPath(fromApp("assets", "trayTemplate.png"));
+        if (isMac) icon.setTemplateImage(true);
+        tray = new Tray(icon);
+        tray.setToolTip("Genos");
+        refreshTray();
+    };
+
+    // ---------------------------------------------------------------- messages from windows
+
+    const senderOf = (event: IpcMainEvent | IpcMainInvokeEvent, window: BrowserWindow | null) => ({
+        fromExpectedWindow: !!window && event.sender === window.webContents,
+        isMainFrame: !!event.senderFrame && event.senderFrame === event.sender.mainFrame,
+        frameOrigin: event.senderFrame?.origin,
+    });
+
+    const fromSite = (event: IpcMainEvent) => isTrustedSender(senderOf(event, siteWindow), origin);
+    const fromLocal = (event: IpcMainEvent | IpcMainInvokeEvent, window: BrowserWindow | null) =>
+        isTrustedSender(senderOf(event, window), LOCAL_ORIGIN);
+
+    /** A request from one of the app's own pages; refused from anywhere else. */
+    const handleLocal = (
+        channel: string,
+        from: () => BrowserWindow | null,
+        handler: (argument: unknown) => unknown
+    ) => {
+        ipcMain.handle(channel, (event, argument: unknown) => {
+            if (!fromLocal(event, from())) throw new Error("Refused");
+            return handler(argument);
+        });
+    };
+
+    const listen = () => {
+        ipcMain.on(Channel.siteReady, (event, ready: unknown) => {
+            if (fromSite(event) && typeof ready === "boolean") pageReady = ready;
+        });
+        ipcMain.on(Channel.siteResult, (event, value: unknown) => {
+            const result = fromSite(event) ? parsePageResult(value) : null;
+            if (result) capture.receive(result);
+        });
+
+        const captureOnly = () => captureWindow;
+        handleLocal(Channel.captureLoad, captureOnly, captureState);
+        handleLocal(Channel.captureDraft, captureOnly, (value) => {
+            const draft = parseDraft(value);
+            if (draft) store.saveDraft(draft);
+        });
+        handleLocal(Channel.captureSave, captureOnly, (value) => {
+            const draft = parseDraft(value);
+            return draft ? capture.save(draft) : { ok: false, reason: "too-long" };
+        });
+        ipcMain.on(Channel.captureHide, (event) => {
+            if (fromLocal(event, captureWindow)) captureWindow?.hide();
+        });
+        ipcMain.on(Channel.captureOpenGenos, (event) => {
+            if (!fromLocal(event, captureWindow)) return;
+            captureWindow?.hide();
+            showSite();
+        });
+
+        const settingsOnly = () => settingsWindow;
+        handleLocal(Channel.settingsGet, settingsOnly, shortcutState);
+        handleLocal(Channel.settingsSetShortcut, settingsOnly, changeShortcut);
+        handleLocal(Channel.settingsReset, settingsOnly, () => changeShortcut(DEFAULT_SHORTCUT));
+        handleLocal(Channel.settingsRecording, settingsOnly, (recording) => {
+            if (recording === true) shortcut.pause();
+            else shortcut.start();
+            refreshTray();
+        });
+    };
+
+    // ---------------------------------------------------------------- rules for every page
+
+    app.on("web-contents-created", (_event, contents: WebContents) => {
+        const isSite = () => contents === siteWindow?.webContents;
+
+        const guard = (event: { preventDefault(): void }, url: string) => {
+            const where = isSite() ? classifyNavigation(url, origin) : "blocked";
+            if (where === "inside") return;
+            event.preventDefault();
+            if (where === "sign-in") signInNotice();
+            else if (where === "external") openExternal(url);
+        };
+        contents.on("will-navigate", (details) => guard(details, details.url));
+        contents.on("will-redirect", (details) => {
+            if (details.isMainFrame) guard(details, details.url);
+        });
+        contents.on("will-attach-webview", (event) => event.preventDefault());
+        // No page gets a window of its own.
+        contents.setWindowOpenHandler(({ url }) => {
+            if (isGenosUrl(url, origin)) {
+                void siteWindow?.loadURL(url);
+                showSite();
+            } else {
+                openExternal(url);
+            }
+            return { action: "deny" };
+        });
+    });
+
+    const restrictSessions = () => {
+        const site = session.fromPartition(SITE_PARTITION);
+        const fromSiteWindow = (contents: WebContents | null) =>
+            !!contents && contents === siteWindow?.webContents;
+
+        site.setPermissionRequestHandler((contents, permission, callback, details) => {
+            callback(
+                isAllowedPermission(
+                    {
+                        permission,
+                        requester: details.requestingUrl,
+                        isMainFrame: details.isMainFrame,
+                        fromSiteWindow: fromSiteWindow(contents),
+                    },
+                    origin
+                )
+            );
+        });
+        site.setPermissionCheckHandler((contents, permission, requestingOrigin, details) =>
+            isAllowedPermission(
+                {
+                    permission,
+                    requester: requestingOrigin || details.requestingUrl,
+                    isMainFrame: details.isMainFrame,
+                    fromSiteWindow: fromSiteWindow(contents),
+                },
+                origin
+            )
+        );
+        site.setDevicePermissionHandler(() => false);
+        serveLocalPages(site, OFFLINE_FILES);
+
+        const local = session.fromPartition(LOCAL_PARTITION);
+        local.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+        local.setPermissionCheckHandler(() => false);
+        local.setDevicePermissionHandler(() => false);
+        serveLocalPages(local, LOCAL_FILES);
+    };
+
+    // ---------------------------------------------------------------- life of the app
+
+    app.on("second-instance", showSite);
+    app.on("activate", showSite);
+    app.on("before-quit", () => (quitting = true));
+    app.on("will-quit", () => globalShortcut.unregisterAll());
+    // The app stays in the menu bar with no window open.
+    app.on("window-all-closed", () => {});
+
+    void app.whenReady().then(() => {
+        restrictSessions();
+        listen();
+        Menu.setApplicationMenu(
+            Menu.buildFromTemplate(appMenu({ isMac, isPackaged: app.isPackaged }, actions))
+        );
+        const window = createSiteWindow();
+        createTray();
+        captureWindow = createCaptureWindow();
+
+        if (!shortcut.start()) {
+            window.once("show", () => {
+                void dialog
+                    .showMessageBox(window, {
+                        type: "warning",
+                        message: "Another program already uses the quick capture keys.",
+                        detail: "Choose other keys, or use the menu bar icon.",
+                        buttons: ["Choose keys", "Later"],
+                        defaultId: 0,
+                        cancelId: 1,
+                    })
+                    .then(({ response }) => {
+                        if (response === 0) openSettings();
+                    });
+            });
+        }
+        refreshTray();
+
+        // For the tests, which drive an unpackaged app; a packaged one has no such handle.
+        if (!app.isPackaged) {
+            Object.assign(globalThis, {
+                genosTest: {
+                    openCapture,
+                    openSettings,
+                    showSite,
+                    shortcutState,
+                    trayMenu: () => trayMenu(shortcut, actions),
+                },
+            });
+        }
+    });
+};
+
+if (!app.isPackaged && process.env.GENOS_DESKTOP_DATA_DIR) {
+    app.setPath("userData", process.env.GENOS_DESKTOP_DATA_DIR);
+}
+
+if (app.isPackaged && FORBIDDEN_SWITCHES.some((name) => app.commandLine.hasSwitch(name))) {
+    app.exit(1);
+} else if (!app.requestSingleInstanceLock()) {
+    app.quit();
+} else {
+    app.enableSandbox();
+    protocol.registerSchemesAsPrivileged([
+        { scheme: LOCAL_SCHEME, privileges: { standard: true, secure: true } },
+    ]);
+    start();
+}

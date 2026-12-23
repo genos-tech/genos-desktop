@@ -1,0 +1,68 @@
+/** A stand-in for genosai.dev with only what the safety tests need. */
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+
+const page = (title: string, body: string) =>
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title></head><body>${body}</body></html>`;
+
+const workspace = (otherSite: string) =>
+    page(
+        "Fake Genos",
+        `<h1>Workspace</h1>
+<a id="foreign" href="${otherSite}/landing">a foreign link</a>
+<a id="foreign-tab" href="${otherSite}/tab" target="_blank">a foreign link in a new tab</a>
+<a id="mail" href="mailto:someone@example.com">mail</a>
+<a id="google" href="/api/v2/oauth/google/initiate/?intent=login">Google</a>
+<iframe id="same" src="/embed"></iframe>
+<iframe id="other" src="${otherSite}/embed"></iframe>
+<script>
+  window.captures = [];
+  window.answer = { ok: true };
+  if (window.genosDesktop && !location.search.includes("nohandler")) {
+    window.stop = window.genosDesktop.onCapture(async (request) => {
+      window.captures.push(request);
+      if (window.answer === "never") return new Promise(() => {});
+      return window.answer;
+    });
+  }
+</script>`
+    );
+
+const listen = (server: Server): Promise<string> =>
+    new Promise((resolve) => {
+        server.listen(0, "127.0.0.1", () => {
+            resolve(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+        });
+    });
+
+/** With `silent`, the site takes connections and never answers, as a very slow network does. */
+export const startFakeSite = async ({ silent = false } = {}) => {
+    let otherSite = "";
+    const other = createServer((_request, response) => {
+        response.setHeader("content-type", "text/html");
+        response.end(page("Another site", "<h1>Another site</h1>"));
+    });
+    otherSite = await listen(other);
+
+    const site = createServer((request, response) => {
+        if (silent) return;
+        response.setHeader("content-type", "text/html");
+        response.end(
+            request.url?.startsWith("/embed")
+                ? page("Embedded", "<p>embedded</p>")
+                : workspace(otherSite)
+        );
+    });
+    const origin = await listen(site);
+
+    return {
+        origin,
+        otherSite,
+        close: () => {
+            site.closeAllConnections();
+            other.closeAllConnections();
+            site.close();
+            other.close();
+        },
+    };
+};
