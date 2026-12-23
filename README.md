@@ -13,6 +13,7 @@ ships. On top of that:
   you typed, also after a restart.
 - **A menu bar icon**: open Genos, quick capture, change the keys, quit.
 - Closing the window keeps the app running. **Quit Genos** (menu bar icon or Cmd+Q) ends it.
+- **Google and GitHub** (signing in, and connecting an account) happen in your normal browser.
 - Links to anywhere else open in your normal browser.
 
 ![Quick capture](docs/screenshots/capture-light.png)
@@ -32,7 +33,8 @@ CI keeps the built app as a workflow artifact for 14 days.
 
 ## What does not work yet
 
-- **Google and GitHub sign-in.** The buttons say that they are coming. Use email and password.
+- **Google and GitHub sign-in and connect**, until Genos switches app sign-in on. Until then the
+  buttons say that they are coming. Use email and password.
 - **Passkeys.** Expected not to work without a paid Apple signature; not tried.
 - **Notifications.** Do not count on a notification from the app yet, with the window open or not.
 - **Calls and the microphone.** Refused.
@@ -49,6 +51,18 @@ You stay signed in the way you do in a browser. Without a network:
   the site's own offline screen. The same if the network drops while you use it.
 - Quick capture says "Not saved. No connection." and keeps the text.
 
+## Google and GitHub
+
+1. The button in the app opens your normal browser.
+2. You sign in there. A Genos page asks whether to sign in the app (or connect the account).
+3. **Continue** returns you to the app, which says which account is signed in.
+
+The browser hands the app a one-time code through the address `dev.genosai.desktop:/oauth`. The app
+takes a code only for a sign-in it started itself, once, within 15 minutes. The secret that goes
+with the code (PKCE) stays in the desktop part until the browser is back; then code and secret go
+to the Genos page in the window, which swaps them for the session. The desktop part never holds a
+session.
+
 ## The shortcut
 
 It works while any other program is in front. If another program already uses the keys, the app
@@ -59,7 +73,7 @@ for itself, for example), so if nothing happens when you press them, choose othe
 
 The desktop part never holds a password or a token. The capture window hands your words to the
 Genos page that is already signed in, and that page saves them the way it saves anything else.
-The page does this through one function, `window.genosDesktop.onCapture`, which only the app
+The page does this through the function `window.genosDesktop.onCapture`, which only the app
 provides. Signed out, quick capture says so and keeps the text.
 
 The unsaved text is in `quick-capture-draft.json` in the app's data folder
@@ -71,9 +85,12 @@ The tests are in `test/`.
 
 - Every window: context isolation on, sandbox on, Node integration off. No remote module and no
   `eval`; the app runs no script of its own in the page.
-- The page gets one function (above). Each message is checked in the main process: it must come
-  from the top frame of a window the app made, at the exact address, with valid arguments. Frames
-  inside the page get nothing.
+- The page gets three functions: `onCapture` (quick capture), `onSignIn` (finish a browser
+  sign-in) and `connectAccount` (start "Connect Google" or "Connect GitHub"). Each message is
+  checked in the main process: it must come from the top frame of a window the app made, at the
+  exact address, with valid arguments. Frames inside the page get nothing.
+- The browser is opened only for the Genos API's own sign-in pages. A link that comes back into
+  the app is read, never loaded.
 - Only the exact Genos address opens in the window. Everything else opens in the normal browser,
   and only `http`, `https` and `mailto` links. No page can open a window inside the app.
 - Every permission is refused except three: **notifications** (the site asks for them),
@@ -101,6 +118,8 @@ For development only (ignored by a packaged app):
 
 - `GENOS_DESKTOP_URL` — another Genos address (`https`, or `http` on localhost).
 - `GENOS_DESKTOP_DATA_DIR` — another data folder.
+- `GENOS_DESKTOP_API_URL` — the API of that Genos, for browser sign-in (same rules as the
+  address).
 
 ## Check
 
@@ -113,7 +132,8 @@ npm run audit         # npm audit, with the accepted advisories written in scrip
 
 `test/e2e/stack.test.ts` drives the app against a whole Genos running locally (sign-in, restart,
 chat, notes, quick capture, no network). It is skipped unless the variables at the top of the file
-are set, so CI does not run it.
+are set, so CI does not run it. `test/e2e/signIn.stack.test.ts` does the same for Google and
+GitHub, against a local Genos with stand-in providers.
 
 ## Packaging
 

@@ -16,6 +16,16 @@ const workspace = (otherSite: string) =>
 <iframe id="same" src="/embed"></iframe>
 <iframe id="other" src="${otherSite}/embed"></iframe>
 <script>
+  window.questions = [];
+  window.signInAnswers = { check: { ok: true }, finish: { ok: true, account: { name: "Ann", email: "ann@example.com" } } };
+  if (window.genosDesktop && location.search.includes("signin")) {
+    window.genosDesktop.onSignIn(async (question) => {
+      // Kept in the address bar's storage too: the finish is followed by a new page.
+      window.questions.push(question);
+      sessionStorage.setItem("questions", JSON.stringify(window.questions));
+      return window.signInAnswers[question.step];
+    });
+  }
   window.captures = [];
   window.answer = { ok: true };
   if (window.genosDesktop && !location.search.includes("nohandler")) {

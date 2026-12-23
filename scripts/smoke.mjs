@@ -41,6 +41,26 @@ for (let waited = 0; !wanted.every((line) => app.output().includes(line)); waite
 }
 console.log("The window opened.");
 
+// A Genos sign-in link from outside reaches the running app. Told, not required: it depends on
+// what the system has registered on this Mac.
+if (process.platform === "darwin") {
+    const services = "/System/Library/Frameworks/CoreServices.framework/Frameworks";
+    try {
+        const bundle = join(binary, "..", "..", "..");
+        const register = `${services}/LaunchServices.framework/Support/lsregister`;
+        execFileSync(register, ["-f", bundle]);
+        execFileSync("open", ["dev.genosai.desktop:/oauth?state=smoke"]);
+        for (let waited = 0; !app.output().includes("app-address") && waited < 10_000;) {
+            await sleep(500);
+            waited += 500;
+        }
+    } catch (error) {
+        console.log(`Opening the link failed: ${error.message}`);
+    }
+    const reached = app.output().includes("genos-desktop: app-address");
+    console.log(reached ? "A Genos link reached the app." : "NOT SEEN: a Genos link in the app.");
+}
+
 // The list of windows and a picture of the screen, as seen from outside the app.
 if (process.platform === "darwin" && shots) {
     mkdirSync(shots, { recursive: true });

@@ -1,6 +1,8 @@
 /** The safety rules, as plain functions so that each one can be tested on its own. */
 
 export const PRODUCTION_ORIGIN = "https://genosai.dev";
+/** Where the Genos page sends its requests, and the only host a sign-in is opened on. */
+export const PRODUCTION_API_ORIGIN = "https://api.genosai.dev";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
@@ -25,6 +27,19 @@ export const resolveOrigin = (isPackaged: boolean, override: string | undefined)
         throw new Error("GENOS_DESKTOP_URL must be https, or http on this computer");
     }
     return url.origin;
+};
+
+/**
+ * The address of the Genos API. Fixed in a packaged app; in development it can be said
+ * (`override`), else it goes with the site: production's, or the local site itself.
+ */
+export const resolveApiOrigin = (
+    isPackaged: boolean,
+    override: string | undefined,
+    siteOrigin: string
+): string => {
+    if (!isPackaged && override) return resolveOrigin(false, override);
+    return siteOrigin === PRODUCTION_ORIGIN || isPackaged ? PRODUCTION_API_ORIGIN : siteOrigin;
 };
 
 /** Exact scheme, host and port; no user name or password in the address. */
@@ -130,4 +145,77 @@ export const createRateLimit = (limit: number, windowMs: number, now = () => Dat
         times.push(current);
         return true;
     };
+};
+
+// ---------------------------------------------------------------- sign-in through the browser
+
+/** The one address the browser may come back to, the same as on the server. */
+export const APP_SCHEME = "dev.genosai.desktop";
+export const APP_REDIRECT_URI = `${APP_SCHEME}:/oauth`;
+export const APP_CLIENT_ID = "desktop";
+
+/** What the server makes: a one-time code is 43 characters. */
+const CODE = /^[A-Za-z0-9_-]{43}$/;
+const STATE = /^[A-Za-z0-9._~-]{16,256}$/;
+const MAX_CONNECT_URL = 4096;
+
+export type Provider = "google" | "github";
+export const isProvider = (value: unknown): value is Provider =>
+    value === "google" || value === "github";
+
+/** An address on the API with nothing hidden in it, or null. */
+const apiUrl = (url: unknown, apiOrigin: string): URL | null => {
+    if (typeof url !== "string" || url.length > MAX_CONNECT_URL) return null;
+    return isGenosUrl(url, apiOrigin) ? parse(url) : null;
+};
+
+/** The start of a sign-in as the Genos page asks for it, on the API's own host only. */
+export const parseLoginStart = (
+    url: string,
+    apiOrigin: string
+): { provider: Provider; acceptedTerms: boolean } | null => {
+    const parsed = apiUrl(url, apiOrigin);
+    if (!parsed || parsed.searchParams.get("intent") !== "login") return null;
+    const provider = /^\/api\/v2\/oauth\/([a-z]+)\/initiate\/$/.exec(parsed.pathname)?.[1];
+    if (!isProvider(provider)) return null;
+    return { provider, acceptedTerms: parsed.searchParams.get("accepted_terms") === "true" };
+};
+
+/** The link the server gave the page to start a connect in the browser, or null. */
+export const parseConnectUrl = (
+    url: unknown,
+    apiOrigin: string,
+    provider: Provider
+): string | null => {
+    const parsed = apiUrl(url, apiOrigin);
+    if (!parsed || parsed.hash) return null;
+    // GitHub has two flows on the server; the person presses one button.
+    const paths = provider === "github" ? ["github", "github_app"] : [provider];
+    if (!paths.some((name) => parsed.pathname === `/api/v2/oauth/app/${name}/start/`)) return null;
+    const query = [...parsed.searchParams];
+    if (query.length !== 1 || query[0]![0] !== "ticket" || !query[0]![1]) return null;
+    return parsed.href;
+};
+
+export type AppReturn = { code: string; state: string } | { error: "access_denied"; state: string };
+
+/**
+ * What the browser handed back to the app. Anyone on the computer can open such an address, so
+ * nothing in it is trusted: the shape is exact, and the caller checks the state.
+ */
+export const parseAppReturn = (url: string): AppReturn | null => {
+    if (!url.startsWith(`${APP_REDIRECT_URI}?`)) return null;
+    const parsed = parse(url);
+    if (!parsed || parsed.hash) return null;
+    const names = [...parsed.searchParams.keys()].sort().join(",");
+    const state = parsed.searchParams.get("state") ?? "";
+    if (!STATE.test(state)) return null;
+    if (names === "code,state") {
+        const code = parsed.searchParams.get("code") ?? "";
+        return CODE.test(code) ? { code, state } : null;
+    }
+    if (names === "error,state" && parsed.searchParams.get("error") === "access_denied") {
+        return { error: "access_denied", state };
+    }
+    return null;
 };
