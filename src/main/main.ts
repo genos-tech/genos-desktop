@@ -19,6 +19,7 @@ import {
 
 import { DEFAULT_SHORTCUT } from "../shared/accelerator.js";
 import { Channel, type CaptureState, type ShortcutState } from "../shared/protocol.js";
+import { createAppSignIn } from "./appSignIn.js";
 import { createCapture } from "./capture.js";
 import { addContextMenu } from "./contextMenu.js";
 import {
@@ -31,21 +32,26 @@ import {
 } from "./localPages.js";
 import { appMenu, trayMenu, type MenuActions } from "./menus.js";
 import { fromApp } from "./paths.js";
+import { createPageRequests } from "./pageRequests.js";
 import { windowPreferences } from "./preferences.js";
 import {
     classifyNavigation,
     createRateLimit,
     FORBIDDEN_SWITCHES,
+    APP_SCHEME,
     isAllowedPermission,
     isGenosUrl,
+    isProvider,
     isSafeExternalUrl,
     isTrustedSender,
+    resolveApiOrigin,
     resolveOrigin,
 } from "./security.js";
 import { retryFailedLoads } from "./retryLoad.js";
 import { createShortcut } from "./shortcut.js";
+import { createSignInController, type Notice, type SignInQuestion } from "./signInController.js";
 import { createStore } from "./store.js";
-import { parseDraft, parsePageResult } from "./validate.js";
+import { parseDraft, parsePageResult, parseSignInAnswer, type SignInAnswer } from "./validate.js";
 
 const SITE_PARTITION = "persist:genos";
 const LOCAL_PARTITION = "genos-local";
@@ -60,6 +66,7 @@ const log = (what: string) => console.log(`genos-desktop: ${what}`);
 
 const start = (): void => {
     const origin = resolveOrigin(app.isPackaged, process.env.GENOS_DESKTOP_URL);
+    const apiOrigin = resolveApiOrigin(app.isPackaged, process.env.GENOS_DESKTOP_API_URL, origin);
     const home = `${origin}/workspace`;
     const store = createStore(app.getPath("userData"));
     const mayOpenExternal = createRateLimit(5, 10_000);
@@ -69,6 +76,7 @@ const start = (): void => {
     let settingsWindow: BrowserWindow | null = null;
     let tray: Tray | null = null;
     let pageReady = false;
+    let signInReady = false;
     let quitting = false;
     let signInNoticeOpen = false;
     let retryingOffline = false;
@@ -98,6 +106,54 @@ const start = (): void => {
                 buttons: ["OK"],
             })
             .finally(() => (signInNoticeOpen = false));
+    };
+
+    // ---------------------------------------------------------------- sign-in through the browser
+
+    const signInPage = createPageRequests<SignInQuestion, SignInAnswer>({
+        send: (question) => {
+            const contents = siteWindow?.webContents;
+            if (!contents || !signInReady || !isGenosUrl(contents.getURL(), origin)) return false;
+            contents.send(Channel.siteSignInAsk, question);
+            return true;
+        },
+    });
+
+    const notify = async ({ message, detail, buttons = ["OK"], signal }: Notice) => {
+        if (!siteWindow) return 0;
+        const { response } = await dialog.showMessageBox(siteWindow, {
+            type: "info",
+            message,
+            detail,
+            buttons,
+            defaultId: 0,
+            cancelId: 0,
+            signal,
+        });
+        return response;
+    };
+
+    const signIn = createSignInController({
+        apiOrigin,
+        flow: createAppSignIn({
+            apiOrigin,
+            open: (url) => {
+                if (!isSafeExternalUrl(url) || !mayOpenExternal()) return false;
+                void shell.openExternal(url);
+                return true;
+            },
+        }),
+        ask: (question, timeoutMs) => signInPage.ask(question, timeoutMs),
+        notify,
+        unavailable: signInNotice,
+        load: (path) => void siteWindow?.loadURL(`${origin}${path}`),
+        show: () => showSite(),
+    });
+
+    /** An address of the app's own scheme, from the computer. */
+    const openAppAddress = (url: string) => {
+        log("app-address");
+        void signIn.returned(url);
     };
 
     const createSiteWindow = (): BrowserWindow => {
@@ -149,6 +205,8 @@ const start = (): void => {
         const pageGone = () => {
             pageReady = false;
             capture.pageLost();
+            signInReady = false;
+            signInPage.lost();
         };
         // Only when a new page really arrives: a link that the app stops starts a navigation
         // too, and leaves the signed-in page where it was.
@@ -370,7 +428,8 @@ const start = (): void => {
         frameOrigin: event.senderFrame?.origin,
     });
 
-    const fromSite = (event: IpcMainEvent) => isTrustedSender(senderOf(event, siteWindow), origin);
+    const fromSite = (event: IpcMainEvent | IpcMainInvokeEvent) =>
+        isTrustedSender(senderOf(event, siteWindow), origin);
     const fromLocal = (event: IpcMainEvent | IpcMainInvokeEvent, window: BrowserWindow | null) =>
         isTrustedSender(senderOf(event, window), LOCAL_ORIGIN);
 
@@ -393,6 +452,22 @@ const start = (): void => {
         ipcMain.on(Channel.siteResult, (event, value: unknown) => {
             const result = fromSite(event) ? parsePageResult(value) : null;
             if (result) capture.receive(result);
+        });
+
+        ipcMain.on(Channel.siteSignInReady, (event, ready: unknown) => {
+            if (fromSite(event) && typeof ready === "boolean") signInReady = ready;
+        });
+        ipcMain.on(Channel.siteSignInAnswer, (event, value: unknown) => {
+            const answer = fromSite(event) ? parseSignInAnswer(value) : null;
+            if (answer) signInPage.receive(answer);
+        });
+        ipcMain.handle(Channel.siteConnectBegin, (event, provider: unknown) => {
+            if (!fromSite(event) || !isProvider(provider)) throw new Error("Refused");
+            return signIn.beginConnect(provider);
+        });
+        ipcMain.handle(Channel.siteConnectOpen, (event, url: unknown) => {
+            if (!fromSite(event)) throw new Error("Refused");
+            return signIn.openConnect(url);
         });
 
         const captureOnly = () => captureWindow;
@@ -434,7 +509,7 @@ const start = (): void => {
             const where = isSite() ? classifyNavigation(url, origin) : "blocked";
             if (where === "inside") return;
             event.preventDefault();
-            if (where === "sign-in") signInNotice();
+            if (where === "sign-in") void signIn.providerPage(url);
             else if (where === "external") openExternal(url);
         };
         contents.on("will-navigate", (details) => guard(details, details.url));
@@ -450,7 +525,7 @@ const start = (): void => {
                 void siteWindow?.loadURL(url);
                 showSite();
             } else if (where === "sign-in") {
-                signInNotice();
+                void signIn.providerPage(url);
             } else if (where === "external") {
                 openExternal(url);
             }
@@ -499,7 +574,17 @@ const start = (): void => {
 
     // ---------------------------------------------------------------- life of the app
 
-    app.on("second-instance", showSite);
+    // macOS hands an address of the app's scheme over as an event; Windows and Linux start a
+    // second copy with it, which passes its arguments here and ends.
+    app.on("open-url", (event, url) => {
+        event.preventDefault();
+        openAppAddress(url);
+    });
+    app.on("second-instance", (_event, argv) => {
+        const url = argv.find((argument) => argument.startsWith(`${APP_SCHEME}:`));
+        if (url) openAppAddress(url);
+        else showSite();
+    });
     app.on("activate", showSite);
     app.on("before-quit", () => (quitting = true));
     app.on("will-quit", () => globalShortcut.unregisterAll());
@@ -507,6 +592,7 @@ const start = (): void => {
     app.on("window-all-closed", () => {});
 
     void app.whenReady().then(() => {
+        if (app.isPackaged) app.setAsDefaultProtocolClient(APP_SCHEME);
         restrictSessions();
         listen();
         Menu.setApplicationMenu(

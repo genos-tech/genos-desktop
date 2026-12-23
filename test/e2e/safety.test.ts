@@ -54,12 +54,12 @@ test("every window is isolated and sandboxed, without Node", async () => {
     }
 });
 
-test("the Genos page gets one function, and no frame or other page gets any", async () => {
+test("the Genos page gets a few functions, and no frame or other page gets any", async () => {
     expect(
         await genos.evaluate(() =>
             Object.keys((window as unknown as { genosDesktop: object }).genosDesktop)
         )
-    ).toEqual(["onCapture"]);
+    ).toEqual(["onSignIn", "connectAccount", "onCapture"]);
     expect(await genos.evaluate(() => "genosLocal" in window)).toBe(false);
 
     const frames = genos.frames().filter((frame) => frame.url().endsWith("/embed"));
