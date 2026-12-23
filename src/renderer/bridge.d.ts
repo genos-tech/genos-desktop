@@ -4,7 +4,9 @@ import type {
     CaptureResult,
     CaptureState,
     ShortcutChange,
+    SoundTest,
 } from "../shared/protocol.js";
+import type { PickedSound, SoundChoice } from "../shared/sound.js";
 
 declare global {
     interface Window {
@@ -22,6 +24,11 @@ declare global {
             resetShortcut(): Promise<ShortcutChange>;
             setNotifications(on: boolean): Promise<AppSettings>;
             setStartAtLogin(on: boolean): Promise<AppSettings>;
+            setSound(choice: SoundChoice): Promise<AppSettings>;
+            chooseSound(): Promise<PickedSound>;
+            saveSound(bytes: Uint8Array): Promise<AppSettings & { error?: "not-saved" }>;
+            soundData(): Promise<Uint8Array | null>;
+            testSound(): Promise<SoundTest>;
         };
     }
 }

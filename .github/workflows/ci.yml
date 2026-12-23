@@ -87,6 +87,13 @@ jobs:
                   grep -F '"dev.genosai.desktop"'
             - name: Check the fuses
               run: npx @electron/fuses read --app "$APP"
+            - name: Check that the sounds are where macOS looks for them
+              run: |
+                  for sound in assets/sounds/*.wav; do
+                    built="$APP/Contents/Resources/$(basename "$sound")"
+                    cmp "$sound" "$built"
+                    afinfo "$built"
+                  done
             - name: Start the app once and see its window
               run: node scripts/smoke.mjs "$APP/Contents/MacOS/Genos" shots
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -55,6 +55,9 @@ kbd.off {
 .options input {
     accent-color: var(--accent);
 }
+#sound-row {
+    margin-bottom: 4px;
+}
 #status {
     min-height: 1.45em;
     margin: 12px 0 0;

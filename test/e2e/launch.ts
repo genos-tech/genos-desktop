@@ -19,6 +19,8 @@ export const launch = async (
             ...(process.env as Record<string, string>),
             GENOS_DESKTOP_URL: origin,
             GENOS_DESKTOP_DATA_DIR: dataDir,
+            // Never the person's own Library/Sounds.
+            GENOS_DESKTOP_SOUNDS_DIR: join(dataDir, "Sounds"),
             ...env,
         },
     });

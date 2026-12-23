@@ -59,7 +59,7 @@ test("the Genos page gets a few functions, and no frame or other page gets any",
         await genos.evaluate(() =>
             Object.keys((window as unknown as { genosDesktop: object }).genosDesktop)
         )
-    ).toEqual(["onSignIn", "connectAccount", "setUnread", "showWindow", "onCapture"]);
+    ).toEqual(["notify", "onSignIn", "connectAccount", "setUnread", "showWindow", "onCapture"]);
     expect(await genos.evaluate(() => "genosLocal" in window)).toBe(false);
 
     const frames = genos.frames().filter((frame) => frame.url().endsWith("/embed"));

@@ -38,6 +38,12 @@ const workspace = (otherSite: string) =>
 </script>`
     );
 
+/** One pixel. */
+const PICTURE = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpEqwAAAABJRU5ErkJggg==",
+    "base64"
+);
+
 const listen = (server: Server): Promise<string> =>
     new Promise((resolve) => {
         server.listen(0, "127.0.0.1", () => {
@@ -48,7 +54,16 @@ const listen = (server: Server): Promise<string> =>
 /** With `silent`, the site takes connections and never answers, as a very slow network does. */
 export const startFakeSite = async ({ silent = false } = {}) => {
     let otherSite = "";
-    const other = createServer((_request, response) => {
+    const other = createServer((request, response) => {
+        // A picture as the media host serves it, and one that does not let other sites read it.
+        if (request.url?.startsWith("/avatar.png")) {
+            response.setHeader("content-type", "image/png");
+            if (!request.url.includes("closed")) {
+                response.setHeader("access-control-allow-origin", "*");
+            }
+            const wait = request.url.includes("slow") ? 800 : 0;
+            return void setTimeout(() => response.end(PICTURE), wait);
+        }
         response.setHeader("content-type", "text/html");
         response.end(page("Another site", "<h1>Another site</h1>"));
     });
@@ -62,6 +77,10 @@ export const startFakeSite = async ({ silent = false } = {}) => {
         if (request.url === "/api/v2/app/versions/") {
             response.setHeader("content-type", "application/json");
             return void response.end(JSON.stringify(versions));
+        }
+        if (request.url === "/avatar.png") {
+            response.setHeader("content-type", "image/png");
+            return void response.end(PICTURE);
         }
         response.setHeader("content-type", "text/html");
         response.end(

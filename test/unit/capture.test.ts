@@ -175,6 +175,8 @@ describe("files on disk", () => {
         expect(store.settings()).toEqual({
             shortcut: "CommandOrControl+Alt+G",
             notifications: true,
+            sound: "system",
+            ownSoundName: null,
             bounds: undefined,
         });
         expect(store.draft()).toEqual({ kind: "todo", text: "" });

@@ -1,3 +1,5 @@
+import { readFileSync, statSync } from "node:fs";
+import { basename, join } from "node:path";
 import {
     app,
     BrowserWindow,
@@ -8,6 +10,7 @@ import {
     nativeImage,
     nativeTheme,
     net,
+    Notification,
     protocol,
     screen,
     session,
@@ -24,7 +27,15 @@ import {
     type AppSettings,
     type CaptureState,
     type ShortcutState,
+    type SoundState,
+    type SoundTest,
 } from "../shared/protocol.js";
+import {
+    isSoundChoice,
+    MAX_SOUND_SOURCE_BYTES,
+    SOUND_SOURCE_EXTENSIONS,
+    type PickedSound,
+} from "../shared/sound.js";
 import { createAppSignIn } from "./appSignIn.js";
 import { createCapture } from "./capture.js";
 import { addContextMenu } from "./contextMenu.js";
@@ -37,6 +48,7 @@ import {
     serveLocalPages,
 } from "./localPages.js";
 import { appMenu, trayMenu, type MenuActions } from "./menus.js";
+import { createNotifier } from "./notifier.js";
 import { fromApp } from "./paths.js";
 import { createPageRequests } from "./pageRequests.js";
 import { windowPreferences } from "./preferences.js";
@@ -57,12 +69,14 @@ import {
 import { retryFailedLoads } from "./retryLoad.js";
 import { createShortcut } from "./shortcut.js";
 import { createSignInController, type Notice, type SignInQuestion } from "./signInController.js";
+import { createSounds } from "./sounds.js";
 import { createStore } from "./store.js";
 import { createUpdateCheck, VERSIONS_PATH } from "./update.js";
 import {
     parseDraft,
     parsePageResult,
     parseCount,
+    parseNotification,
     parseSignInAnswer,
     type SignInAnswer,
 } from "./validate.js";
@@ -446,6 +460,115 @@ const start = (): void => {
         else present();
     };
 
+    // ---------------------------------------------------------------- notifications and sound
+
+    // Choosing the sound works on a Mac, where it is played with the notification.
+    const soundAvailable = () => process.platform === "darwin";
+    const sounds = createSounds({
+        dataDir: app.getPath("userData"),
+        soundsDir:
+            (!app.isPackaged && process.env.GENOS_DESKTOP_SOUNDS_DIR) ||
+            join(app.getPath("home"), "Library", "Sounds"),
+        builtInDir: app.isPackaged ? process.resourcesPath : fromApp("assets", "sounds"),
+    });
+
+    const notifier = createNotifier({
+        create: ({ id, title, body, icon, silent, sound }) => {
+            const notification = new Notification({
+                id,
+                title,
+                body,
+                silent,
+                ...(sound ? { sound } : {}),
+                ...(icon ? { icon: nativeImage.createFromDataURL(icon) } : {}),
+            });
+            notification.on("failed", () => log("notification-failed"));
+            return notification;
+        },
+        choice: () => (soundAvailable() ? store.settings().sound : "system"),
+        soundName: (choice) => sounds.nameFor(choice),
+        clicked: (id) => {
+            showSite();
+            const contents = siteWindow?.webContents;
+            if (contents && isGenosUrl(contents.getURL(), origin)) {
+                contents.send(Channel.siteNotifyClicked, id);
+            }
+        },
+    });
+
+    const soundState = (): SoundState | null => {
+        if (!soundAvailable()) return null;
+        const { sound: choice, ownSoundName: ownName } = store.settings();
+        return { choice, ownName, problem: choice === "own" ? sounds.problem() : null };
+    };
+
+    const chooseSoundKind = (choice: unknown) => {
+        if (soundAvailable() && isSoundChoice(choice)) {
+            if (choice !== "own" || !sounds.ownProblem()) {
+                store.saveSettings({ sound: choice });
+                sounds.sync(choice);
+            }
+        }
+        return appSettings();
+    };
+
+    /** The name of the file picked in the dialog, until its sound is kept. */
+    let pickedName: string | null = null;
+
+    /** The only way a file is read: the person picks it in the system's dialog. */
+    const pickSound = async (): Promise<PickedSound> => {
+        pickedName = null;
+        if (!settingsWindow || !soundAvailable()) return null;
+        const { canceled, filePaths } = await dialog.showOpenDialog(settingsWindow, {
+            message: "Choose a sound of 10 seconds at most.",
+            properties: ["openFile"],
+            filters: [{ name: "Sound", extensions: SOUND_SOURCE_EXTENSIONS }],
+        });
+        const file = filePaths[0];
+        if (canceled || !file) return null;
+        try {
+            const stat = statSync(file);
+            if (!stat.isFile()) return { error: "not-audio" };
+            if (stat.size > MAX_SOUND_SOURCE_BYTES) return { error: "too-large" };
+            const bytes = new Uint8Array(readFileSync(file));
+            pickedName = basename(file);
+            return { bytes };
+        } catch {
+            return { error: "not-audio" };
+        }
+    };
+
+    const saveSound = (bytes: unknown) => {
+        const name = pickedName;
+        pickedName = null;
+        if (!name || !(bytes instanceof Uint8Array) || !sounds.keepOwn(bytes)) {
+            return { ...appSettings(), error: "not-saved" as const };
+        }
+        store.saveSettings({ sound: "own", ownSoundName: name });
+        sounds.sync("own");
+        return appSettings();
+    };
+
+    /** The computer's normal sound cannot be read as a file: a notification plays it. */
+    const testSound = (): Promise<SoundTest> => {
+        if (!notifications) return Promise.resolve("off");
+        const test = new Notification({
+            id: "genos-sound-test",
+            title: "Genos",
+            body: "This is the normal notification sound.",
+        });
+        return new Promise((resolve) => {
+            const timer = setTimeout(() => resolve("shown"), 2000);
+            test.on("failed", () => {
+                log("notification-failed");
+                clearTimeout(timer);
+                resolve("failed");
+            });
+            test.show();
+            setTimeout(() => test.close(), 6000);
+        });
+    };
+
     // ---------------------------------------------------------------- the shortcut
 
     const shortcut = createShortcut(globalShortcut, store.settings().shortcut, openCapture);
@@ -472,13 +595,14 @@ const start = (): void => {
         ...shortcutState(),
         notifications,
         startAtLogin: startAtLogin(),
+        sound: soundState(),
     });
 
     const openSettings = () => {
         if (!settingsWindow) {
             settingsWindow = createLocalWindow("settings.html", {
                 width: 420,
-                height: 400,
+                height: 440,
                 title: "Settings",
             });
             settingsWindow.setMenuBarVisibility(false);
@@ -568,6 +692,12 @@ const start = (): void => {
         ipcMain.on(Channel.siteShow, (event) => {
             if (fromSite(event)) showSite();
         });
+        ipcMain.on(Channel.siteNotify, (event, value: unknown) => {
+            // Switched off here, nothing is raised, whatever the page thinks.
+            if (!fromSite(event) || !notifications) return;
+            const notification = parseNotification(value);
+            if (notification) notifier.show(notification);
+        });
         ipcMain.handle(Channel.siteConnectBegin, (event, provider: unknown) => {
             if (!fromSite(event) || !isProvider(provider)) throw new Error("Refused");
             return signIn.beginConnect(provider);
@@ -611,6 +741,13 @@ const start = (): void => {
             }
             return appSettings();
         });
+        handleLocal(Channel.settingsSetSound, settingsOnly, chooseSoundKind);
+        handleLocal(Channel.settingsChooseSound, settingsOnly, pickSound);
+        handleLocal(Channel.settingsSaveSound, settingsOnly, saveSound);
+        handleLocal(Channel.settingsSoundData, settingsOnly, () =>
+            sounds.read(store.settings().sound)
+        );
+        handleLocal(Channel.settingsTestSound, settingsOnly, testSound);
         handleLocal(Channel.settingsSetShortcut, settingsOnly, changeShortcut);
         handleLocal(Channel.settingsReset, settingsOnly, () => changeShortcut(DEFAULT_SHORTCUT));
         handleLocal(Channel.settingsRecording, settingsOnly, (recording) => {
@@ -727,6 +864,7 @@ const start = (): void => {
         if (app.isPackaged) app.setAsDefaultProtocolClient(APP_SCHEME);
         restrictSessions();
         listen();
+        if (soundAvailable()) sounds.sync(store.settings().sound);
         Menu.setApplicationMenu(
             Menu.buildFromTemplate(appMenu({ isMac, isPackaged: app.isPackaged }, actions))
         );

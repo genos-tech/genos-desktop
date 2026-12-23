@@ -4,10 +4,18 @@ import { dirname, join } from "node:path";
 
 import { DEFAULT_SHORTCUT, isValidAccelerator } from "../shared/accelerator.js";
 import type { Draft } from "../shared/protocol.js";
+import { isSoundChoice, type SoundChoice } from "../shared/sound.js";
 import { parseDraft } from "./validate.js";
 
 export type Bounds = { width: number; height: number; x?: number; y?: number };
-export type Settings = { shortcut: string; notifications: boolean; bounds?: Bounds };
+export type Settings = {
+    shortcut: string;
+    notifications: boolean;
+    sound: SoundChoice;
+    /** The name of the file the person chose as their own sound, to show it. */
+    ownSoundName: string | null;
+    bounds?: Bounds;
+};
 
 const read = (file: string): unknown => {
     try {
@@ -46,6 +54,11 @@ export const createStore = (directory: string) => {
             return {
                 shortcut: isValidAccelerator(value?.shortcut) ? value.shortcut : DEFAULT_SHORTCUT,
                 notifications: value?.notifications !== false,
+                sound: isSoundChoice(value?.sound) ? value.sound : "system",
+                ownSoundName:
+                    typeof value?.ownSoundName === "string"
+                        ? value.ownSoundName.slice(0, 200)
+                        : null,
                 bounds: parseBounds(value?.bounds),
             };
         },
