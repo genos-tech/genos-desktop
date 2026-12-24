@@ -7,7 +7,11 @@ import { FUSES } from "../../fuses.config.js";
 import { appMenu, trayMenu, type MenuActions } from "../../src/main/menus.js";
 import { windowPreferences } from "../../src/main/preferences.js";
 import { FORBIDDEN_SWITCHES } from "../../src/main/security.js";
-import { WINDOW_STRIP_HEIGHT, WINDOW_STRIP_MARK } from "../../src/shared/windowStrip.js";
+import {
+    WINDOW_STRIP_HEIGHT,
+    WINDOW_STRIP_HEIGHT_NAME,
+    WINDOW_STRIP_MARK,
+} from "../../src/shared/windowStrip.js";
 
 const sources = (directory: string): [string, string][] =>
     readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -71,7 +75,9 @@ describe("the window strip on a Mac", () => {
     it("is drawn by the app's own pages at the height the buttons are placed for", () => {
         const css = readFileSync("src/renderer/pages.css", "utf8");
         const strip = css.slice(css.indexOf(`:root[${WINDOW_STRIP_MARK}] body::before {`));
-        expect(strip.slice(0, strip.indexOf("}"))).toContain(`height: ${WINDOW_STRIP_HEIGHT}px;`);
+        expect(strip.slice(0, strip.indexOf("}"))).toContain(
+            `height: var(${WINDOW_STRIP_HEIGHT_NAME}, ${WINDOW_STRIP_HEIGHT}px);`
+        );
     });
 });
 

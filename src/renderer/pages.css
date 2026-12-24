@@ -4,7 +4,8 @@
     content: "";
     position: fixed;
     inset: 0 0 auto;
-    height: 38px;
+    box-sizing: border-box;
+    height: var(--window-strip-h, 38px);
     background: #f6f4f9;
     border-bottom: 1px solid #e3dfe8;
     -webkit-app-region: drag;

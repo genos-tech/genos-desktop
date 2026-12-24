@@ -84,6 +84,30 @@ test("the buttons are in the middle of the strip", async () => {
     expect(position).toEqual(WINDOW_STRIP_FRAME.trafficLightPosition);
 });
 
+test("a zoomed page keeps the strip at the size of the buttons", async () => {
+    app = await start();
+    const genos = await pageFor(app, "/workspace");
+    const zoom = (factor: number) =>
+        app.evaluate(
+            ({ BrowserWindow }, next) =>
+                BrowserWindow.getAllWindows()
+                    .find((window) => window.webContents.getURL().includes("/workspace"))!
+                    .webContents.setZoomFactor(next),
+            factor
+        );
+    // In the page's own pixels, which are half as big at a zoom of 0.5.
+    const height = async () => Math.round(parseFloat((await stripOf(genos)).height));
+    await zoom(0.5);
+    await expect.poll(height).toBe(WINDOW_STRIP_HEIGHT * 2);
+    await picture("strip-zoomed-out");
+    await genos.reload();
+    await expect.poll(height).toBe(WINDOW_STRIP_HEIGHT * 2);
+    await zoom(2);
+    await expect.poll(height).toBe(WINDOW_STRIP_HEIGHT / 2);
+    await zoom(1);
+    await expect.poll(height).toBe(WINDOW_STRIP_HEIGHT);
+});
+
 test("in full screen the strip goes away, also for a page that opens there", async () => {
     app = await start();
     const genos = await pageFor(app, "/workspace");
@@ -104,6 +128,9 @@ test("in full screen the strip goes away, also for a page that opens there", asy
 
     await fullScreen(true);
     await expect.poll(marked, { timeout: 15_000 }).toBe(false);
+    expect(await genos.evaluate(() => document.documentElement.getAttribute("style") ?? "")).toBe(
+        ""
+    );
     await picture("strip-full-screen");
     await genos.reload();
     await expect.poll(marked).toBe(false);

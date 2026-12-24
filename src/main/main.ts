@@ -268,7 +268,11 @@ const start = (): void => {
 
         if (isMac) {
             // Full screen has no window buttons, so no strip either.
-            const tellStrip = () => contents.send(Channel.windowStrip, !window.isFullScreen());
+            const tellStrip = () => {
+                if (!window.isDestroyed()) {
+                    contents.send(Channel.windowStrip, !window.isFullScreen());
+                }
+            };
             window.on("enter-full-screen", tellStrip);
             window.on("leave-full-screen", tellStrip);
         }

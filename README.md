@@ -105,7 +105,8 @@ for itself, for example), so if nothing happens when you press them, choose othe
 The app hides the macOS title bar and puts the window buttons into a strip of 38 px
 (`src/shared/windowStrip.ts`). The page draws that strip, so it follows the theme chosen in Genos. The
 page knows from a mark on its `<html>`, `data-window-strip`, that the app puts there; it is a sign
-only, with no function behind it. In full screen, where there are no buttons, the app takes it away.
+only, with no function behind it. The app also sets the strip's height there
+(`--window-strip-h`), so that a zoomed page keeps it at the size of the buttons. In full screen, where there are no buttons, the app takes it away.
 The app's own pages in that window draw the same strip. Quick capture and Settings have none.
 
 The Genos site draws the strip since the web change that came before this one. A Genos page without

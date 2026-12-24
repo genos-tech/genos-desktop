@@ -7,7 +7,7 @@ const STRIP = `<style>
   :root { color-scheme: light dark; font: 15px system-ui; }
   :root[data-window-strip] body { margin: 0; padding: 50px 12px 12px; }
   :root[data-window-strip] body::before {
-    content: ""; position: fixed; inset: 0 0 auto; box-sizing: border-box; height: 38px;
+    content: ""; position: fixed; inset: 0 0 auto; box-sizing: border-box; height: var(--window-strip-h, 38px);
     background: light-dark(#f6f4f9, #110f15); border-bottom: 1px solid light-dark(#e3dfe8, #26232d);
     -webkit-app-region: drag;
   }

@@ -10,13 +10,17 @@
 export const WINDOW_STRIP_MARK = "data-window-strip";
 export const WINDOW_STRIP_HEIGHT = 38;
 
+/** The page's own name for the height. The app sets it, so that a zoomed page keeps the strip's size. */
+export const WINDOW_STRIP_HEIGHT_NAME = "--window-strip-h";
+
 /** Tells the window's preload that this window has the strip. */
 export const WINDOW_STRIP_SWITCH = "--genos-window-strip";
 
-/** A button's frame on macOS is 14 px high, with the 12 px circle in its middle. */
-const BUTTON_HEIGHT = 14;
+/** Measured in the pictures of the macOS CI job: a circle is 12 px, drawn 1 px right of and 2 px below
+ * the position asked for. */
+const CIRCLE = 12;
 
 export const WINDOW_STRIP_FRAME = {
     titleBarStyle: "hidden",
-    trafficLightPosition: { x: 12, y: (WINDOW_STRIP_HEIGHT - BUTTON_HEIGHT) / 2 },
+    trafficLightPosition: { x: 13 - 1, y: (WINDOW_STRIP_HEIGHT - CIRCLE) / 2 - 2 },
 } as const;
