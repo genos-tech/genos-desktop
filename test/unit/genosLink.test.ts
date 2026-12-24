@@ -12,6 +12,11 @@ describe("a link into Genos", () => {
         ["the site's address", `${origin}${task}`, task],
         ["the workspace itself", app("/workspace"), "/workspace"],
         ["a query", app("/workspace/notes/my/12?block=abc"), "/workspace/notes/my/12?block=abc"],
+        [
+            "what the site opens to link a browser",
+            app("/workspace?linkBrowser=a_b-1"),
+            "/workspace?linkBrowser=a_b-1",
+        ],
         ["no hash", `${origin}${task}#top`, task],
     ])("opens %s", (_what, url, path) => {
         expect(parseGenosLink(url, origin)).toBe(path);

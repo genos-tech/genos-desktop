@@ -247,8 +247,9 @@ const start = (): void => {
             minWidth: 420,
             minHeight: 500,
             show: false,
-            // A window that waits unseen must tell its page it is hidden, or the page shows its
-            // messages inside itself instead of raising notifications.
+            // A window that waits unseen must tell its page it is hidden. The page shows its messages
+            // inside itself only while the window is visible and active; otherwise it raises
+            // notifications.
             paintWhenInitiallyHidden: !startQuietly,
             title: "Genos",
             backgroundColor: nativeTheme.shouldUseDarkColors ? "#17161c" : "#ffffff",
