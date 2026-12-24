@@ -44,6 +44,19 @@ const PICTURE = Buffer.from(
     "base64"
 );
 
+const ERROR_PAGE = page(
+    "Server error",
+    `<h1>The server's own error page</h1>
+<script>requestAnimationFrame(() => fetch("/drawn", { method: "POST", keepalive: true }));</script>`
+);
+
+/** Passes a page's answer on as it came, as the real site's service worker does. */
+const WORKER = `self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", (event) => {
+    if (event.request.mode === "navigate") event.respondWith(fetch(event.request));
+});`;
+
 const listen = (server: Server): Promise<string> =>
     new Promise((resolve) => {
         server.listen(0, "127.0.0.1", () => {
@@ -72,8 +85,27 @@ export const startFakeSite = async ({ silent = false } = {}) => {
     /** What the server answers about the lowest supported version per app. */
     const versions: { desktop?: { minimum: string } } = {};
 
+    /** With a `status`, the server answers every page with its own error page. */
+    const down: { status?: number } = {};
+    /** What that error page reports if it ever gets drawn, and the addresses asked for. */
+    const seen = { drawn: 0, asked: [] as string[] };
+
     const site = createServer((request, response) => {
         if (silent) return;
+        if (request.url === "/drawn") {
+            seen.drawn += 1;
+            return void response.end();
+        }
+        seen.asked.push(request.url ?? "");
+        if (request.url === "/sw.js") {
+            response.setHeader("content-type", "text/javascript");
+            return void response.end(WORKER);
+        }
+        if (down.status) {
+            response.statusCode = down.status;
+            response.setHeader("content-type", "text/html");
+            return void response.end(ERROR_PAGE);
+        }
         if (request.url === "/api/v2/app/versions/") {
             response.setHeader("content-type", "application/json");
             return void response.end(JSON.stringify(versions));
@@ -95,6 +127,8 @@ export const startFakeSite = async ({ silent = false } = {}) => {
         origin,
         otherSite,
         versions,
+        down,
+        seen,
         close: () => {
             site.closeAllConnections();
             other.closeAllConnections();

@@ -186,3 +186,14 @@ if (origin && window.location.origin === origin && window.top === window) {
         },
     });
 }
+
+// The server is down and answered with its own error page: nothing of it is drawn, while the app
+// puts its own page there (src/main/main.ts). Asked here, this is before the first of it is read.
+const [arrival] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+if (
+    window.top === window &&
+    window.location.origin === origin &&
+    (arrival?.responseStatus ?? 0) >= 500
+) {
+    window.stop();
+}
