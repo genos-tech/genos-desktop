@@ -66,3 +66,29 @@ export const parseCount = (value: unknown): number | null =>
     typeof value === "number" && Number.isInteger(value) && value >= 0 && value < 100_000
         ? value
         : null;
+
+export type PageNotification = { id: string; title: string; body: string; icon?: string };
+
+const PICTURE = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/;
+const MAX_PICTURE_LENGTH = 200_000;
+
+/**
+ * A notification the page asks the app to raise. Words are cut to size. The picture comes with
+ * it, as a small PNG: the app fetches nothing for the page. No sound and no path is taken.
+ */
+export const parseNotification = (value: unknown): PageNotification | null => {
+    if (!isRecord(value) || typeof value.id !== "string") return null;
+    if (!value.id || value.id.length > 256) return null;
+    if (typeof value.title !== "string") return null;
+    const icon = value.icon;
+    return {
+        id: value.id,
+        // A browser shows a notification with no title; so does the app, under its own name.
+        title: value.title.slice(0, 200) || "Genos",
+        body: typeof value.body === "string" ? value.body.slice(0, 1000) : "",
+        icon:
+            typeof icon === "string" && icon.length <= MAX_PICTURE_LENGTH && PICTURE.test(icon)
+                ? icon
+                : undefined,
+    };
+};

@@ -7,6 +7,7 @@ import { FusesPlugin } from "@electron-forge/plugin-fuses";
 import type { ForgeConfig } from "@electron-forge/shared-types";
 
 import { FUSES } from "./fuses.config.js";
+import { BUILT_IN_SOUNDS } from "./src/shared/sound.js";
 
 /** Only the built code and the icons go into the app. It has no packages of its own to ship. */
 const SHIPPED = /^\/(package\.json$|dist(\/|$)|assets(\/|$))/;
@@ -18,6 +19,8 @@ const config: ForgeConfig = {
         appBundleId: "dev.genosai.desktop",
         appCategoryType: "public.app-category.productivity",
         icon: "assets/icon",
+        // macOS looks for a notification's sound in the app's Resources folder.
+        extraResource: BUILT_IN_SOUNDS.map(({ file }) => `assets/sounds/${file}`),
         // The address the browser comes back to after a sign-in.
         protocols: [{ name: "Genos", schemes: ["dev.genosai.desktop"] }],
         asar: true,

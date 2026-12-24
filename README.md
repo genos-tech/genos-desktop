@@ -13,7 +13,7 @@ ships. On top of that:
   you typed, also after a restart.
 - **A menu bar icon**: open Genos, quick capture, settings, quit.
 - **Settings**: the quick capture keys, start Genos when you log in (it then waits in the menu
-  bar), and notifications on or off.
+  bar), notifications on or off, and on a Mac the notification sound.
 - Closing the window keeps the app running. **Quit Genos** (menu bar icon or Cmd+Q) ends it.
 - **Google and GitHub** (signing in, and connecting an account) happen in your normal browser.
 - Links to anywhere else open in your normal browser.
@@ -35,15 +35,15 @@ CI keeps the built app as a workflow artifact for 14 days.
 
 ## What does not work yet
 
-- **Google and GitHub sign-in and connect**, until Genos switches app sign-in on. Until then the
-  buttons say that they are coming. Use email and password.
 - **Opening a genosai.dev link in the app.** It opens in your browser: macOS hands a site's links
   to an app only once the app has a paid Apple signature. The app takes its own form,
   `dev.genosai.desktop:/open?path=/workspace/...` (only pages of the workspace).
 - **Passkeys.** Expected not to work without a paid Apple signature; not tried.
 - **Notifications on a Mac.** The app raises them while its window is hidden; on a Mac they may
-  stay unseen until the app has a paid Apple signature (not tried). If Genos also notifies in your
-  browser on the same computer, you get one from each.
+  stay unseen until the app has a paid Apple signature (not tried), and then the chosen sound is
+  not heard either. If Genos also notifies in your browser on the same computer, you get one from
+  each.
+- **Choosing the sound** is on a Mac only, and has not been tried on one yet.
 - **Calls and the microphone.** Refused.
 - **Updates.** Download the newer build and replace the app. An app older than Genos still takes
   says **Update Genos** and waits for the newer build.
@@ -71,6 +71,27 @@ with the code (PKCE) stays in the desktop part until the browser is back; then c
 to the Genos page in the window, which swaps them for the session. The desktop part never holds a
 session.
 
+Signing in and connecting work from the app. If Genos has app sign-in switched off, the buttons say
+that they are coming; use email and password then.
+
+## Notification sound
+
+In **Settings > Sound**: the Mac's normal sound (the default), one of the app's own (Chime, Drop,
+Knock), no sound, or a file of yours. Choosing one plays it once. A burst of messages is heard once:
+at most one sound in two seconds.
+
+macOS plays the sound together with the notification, so Do Not Disturb and the other Focus modes
+hold back both, and **System Settings > Notifications > Genos** still turns sounds off.
+
+- The app's own sounds are plain tones computed by `scripts/make-sounds.mjs`; nothing is recorded or
+  taken from another product.
+- A file of yours is picked in the system's file dialog: WAV, MP3, M4A, AAC, OGG or FLAC, at most
+  10 seconds and 5 MB. The app keeps a WAV copy of it in its data folder. It is not uploaded.
+- macOS finds a sound only by name, in the app or in `~/Library/Sounds`. So while your own sound is
+  chosen, a copy named `Genos-notification-….wav` lies in that folder. Choosing another sound
+  removes it. If you delete the app while your own sound is chosen, delete that file too.
+- If the app's copy is missing or damaged, the normal sound plays and Settings says so.
+
 ## The shortcut
 
 It works while any other program is in front. If another program already uses the keys, the app
@@ -93,11 +114,13 @@ The tests are in `test/`.
 
 - Every window: context isolation on, sandbox on, Node integration off. No remote module and no
   `eval`; the app runs no script of its own in the page.
-- The page gets five functions: `onCapture` (quick capture), `onSignIn` (finish a browser
+- The page gets six functions: `onCapture` (quick capture), `onSignIn` (finish a browser
   sign-in), `connectAccount` (start "Connect Google" or "Connect GitHub"), `setUnread` (the number
-  on the Dock icon) and `showWindow` (a clicked notification). Each message is
-  checked in the main process: it must come from the top frame of a window the app made, at the
-  exact address, with valid arguments. Frames inside the page get nothing.
+  on the Dock icon), `notify` (a notification) and `showWindow` (bring the window forward). Each
+  message is checked in the main process: it must come from the top frame of a window the app made,
+  at the exact address, with valid arguments. Frames inside the page get nothing.
+- `notify` takes words, a tag and a small picture, never a sound or a file path. The sound is the
+  one chosen in Settings, which only the app's own settings window can change.
 - The browser is opened only for the Genos API's own sign-in pages. A link that comes back into
   the app is read, never loaded.
 - Only the exact Genos address opens in the window. Everything else opens in the normal browser,

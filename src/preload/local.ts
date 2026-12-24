@@ -25,4 +25,9 @@ contextBridge.exposeInMainWorld("genosLocal", {
     resetShortcut: () => ipcRenderer.invoke(Channel.settingsReset),
     setNotifications: (on: boolean) => ipcRenderer.invoke(Channel.settingsSetNotifications, on),
     setStartAtLogin: (on: boolean) => ipcRenderer.invoke(Channel.settingsSetStartAtLogin, on),
+    setSound: (choice: string) => ipcRenderer.invoke(Channel.settingsSetSound, choice),
+    chooseSound: () => ipcRenderer.invoke(Channel.settingsChooseSound),
+    saveSound: (bytes: Uint8Array) => ipcRenderer.invoke(Channel.settingsSaveSound, bytes),
+    soundData: () => ipcRenderer.invoke(Channel.settingsSoundData),
+    testSound: () => ipcRenderer.invoke(Channel.settingsTestSound),
 });

@@ -18,6 +18,38 @@ type SignInAnswer = { ok: boolean; reason?: string; account?: Account };
 type SignInHandler = (question: Record<string, unknown>) => Promise<SignInAnswer>;
 type ConnectRequest = (params: Record<string, unknown>) => Promise<string | null>;
 
+/** What each notification does when it is clicked. Old ones only bring the app forward. */
+const clicks = new Map<string, () => void>();
+const MAX_CLICKS = 100;
+
+/** The page's picture for a notification, as a small PNG, or nothing. */
+const picture = async (address: unknown): Promise<string | undefined> => {
+    if (typeof address !== "string" || !address) return undefined;
+    try {
+        const url = new URL(address, window.location.href);
+        if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
+        const image = new Image();
+        image.crossOrigin = "anonymous";
+        image.src = url.href;
+        await Promise.race([
+            image.decode(),
+            new Promise((_resolve, reject) => setTimeout(reject, 1500)),
+        ]);
+        const side = 128;
+        const scale = side / Math.max(image.naturalWidth, image.naturalHeight);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL("image/png");
+    } catch {
+        return undefined;
+    }
+};
+
+/** Notifications leave in the order the page raised them, whatever their pictures take. */
+let sent: Promise<unknown> = Promise.resolve();
+
 let handler: Handler | null = null;
 let signInHandler: SignInHandler | null = null;
 
@@ -55,7 +87,37 @@ if (origin && window.location.origin === origin && window.top === window) {
         });
     });
 
+    ipcRenderer.on(Channel.siteNotifyClicked, (_event, id: string) => {
+        const clicked = clicks.get(id);
+        clicks.delete(id);
+        clicked?.();
+    });
+
     contextBridge.exposeInMainWorld("genosDesktop", {
+        /**
+         * Raises a notification with the sound the person chose in the app. `tag` replaces an
+         * earlier one with the same tag, as in a browser.
+         */
+        notify(notification: unknown, onClick?: unknown): void {
+            const { title, body, tag, icon } = (notification ?? {}) as Record<string, unknown>;
+            if (typeof title !== "string") throw new TypeError("notify takes a title");
+            if (onClick !== undefined && typeof onClick !== "function") {
+                throw new TypeError("notify takes a function for a click");
+            }
+            const id = typeof tag === "string" && tag ? tag.slice(0, 256) : crypto.randomUUID();
+            clicks.delete(id);
+            if (onClick) clicks.set(id, onClick as () => void);
+            if (clicks.size > MAX_CLICKS) clicks.delete(clicks.keys().next().value!);
+            sent = Promise.all([picture(icon), sent]).then(([data]) =>
+                ipcRenderer.send(Channel.siteNotify, {
+                    id,
+                    title,
+                    body: typeof body === "string" ? body : "",
+                    icon: data,
+                })
+            );
+        },
+
         /**
          * Say how to finish a sign-in that goes through the browser. Returns a function that
          * takes the handler away again.

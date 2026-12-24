@@ -1,4 +1,5 @@
 /** Every message that crosses a process boundary. Nothing else is listened to. */
+import type { SoundChoice } from "./sound.js";
 
 export const Channel = {
     /** Genos page → main: it can (true) or can no longer (false) save a quick capture. */
@@ -20,6 +21,10 @@ export const Channel = {
     siteConnectOpen: "site:connect-open",
     siteUnread: "site:unread",
     siteShow: "site:show",
+    /** Genos page → main: raise this notification. */
+    siteNotify: "site:notify",
+    /** Main → Genos page: that notification was clicked. */
+    siteNotifyClicked: "site:notify-clicked",
 
     captureLoad: "capture:load",
     captureDraft: "capture:draft",
@@ -35,6 +40,13 @@ export const Channel = {
     settingsReset: "settings:reset",
     settingsSetNotifications: "settings:set-notifications",
     settingsSetStartAtLogin: "settings:set-start-at-login",
+    settingsSetSound: "settings:set-sound",
+    /** Open the system's file dialog; answers the picked file's bytes. */
+    settingsChooseSound: "settings:choose-sound",
+    /** Keep the converted sound of the picked file. */
+    settingsSaveSound: "settings:save-sound",
+    settingsSoundData: "settings:sound-data",
+    settingsTestSound: "settings:test-sound",
 } as const;
 
 export const CAPTURE_KINDS = ["todo", "note"] as const;
@@ -75,4 +87,20 @@ export type AppSettings = ShortcutState & {
     notifications: boolean;
     /** Null where the app cannot set it. */
     startAtLogin: boolean | null;
+    /** Null where the app cannot choose it (it can on a Mac). */
+    sound: SoundState | null;
 };
+
+export type SoundState = {
+    choice: SoundChoice;
+    /** The file the person chose as their own sound, if they did. */
+    ownName: string | null;
+    /**
+     * Why the chosen own sound does not play, so that the normal one does: the app's file is
+     * gone or damaged, or the copy could not be put where the Mac looks for it.
+     */
+    problem: "missing" | "not-placed" | null;
+};
+
+/** A test notification with the computer's normal sound: what came of it. */
+export type SoundTest = "shown" | "failed" | "off";
