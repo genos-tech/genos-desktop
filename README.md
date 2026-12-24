@@ -39,10 +39,10 @@ CI keeps the built app as a workflow artifact for 14 days.
   to an app only once the app has a paid Apple signature. The app takes its own form,
   `dev.genosai.desktop:/open?path=/workspace/...` (only pages of the workspace).
 - **Passkeys.** Expected not to work without a paid Apple signature; not tried.
-- **Notifications on a Mac.** The app raises them while its window is hidden; on a Mac they may
+- **Notifications on a Mac.** The app raises them while it is not the active window; on a Mac they may
   stay unseen until the app has a paid Apple signature (not tried), and then the chosen sound is
-  not heard either. If Genos also notifies in your browser on the same computer, you get one from
-  each.
+  not heard either. If Genos also notifies in your browser on the same computer, open **Settings >
+  Notifications** there and choose **Use the app**: the browser then stays quiet while the app runs.
 - **Choosing the sound** is on a Mac only, and has not been tried on one yet.
 - **Calls and the microphone.** Refused.
 - **Updates.** Download the newer build and replace the app. An app older than Genos still takes
