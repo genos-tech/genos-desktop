@@ -308,11 +308,13 @@ const start = (): void => {
         });
         /** A Genos address that answered with the server's own error page, until it is put away. */
         let serverError: string | null = null;
-        const showOffline = (url: string) => {
+        const showOffline = (url: string, why?: "server") => {
             offlineTarget = isGenosUrl(url, origin) ? url : home;
             log("page-offline");
-            const tried = retryingOffline ? "?tried" : "";
-            void window.loadURL(`${localUrl("offline.html")}${tried}`);
+            const query = new URLSearchParams();
+            if (why) query.set(why, "");
+            if (retryingOffline) query.set("tried", "");
+            void window.loadURL(`${localUrl("offline.html")}?${query}`);
         };
         // The server is down: its error page is not shown. This sees the answer the page got, also
         // when the site's service worker passed it on. What a loaded page asks for is not seen here.
@@ -320,7 +322,7 @@ const start = (): void => {
             if (url.startsWith(`${LOCAL_ORIGIN}/`)) return;
             serverError = status >= 500 && isGenosUrl(url, origin) ? url : null;
             // The window's preload has stopped the page before anything of it was drawn.
-            if (serverError) showOffline(url);
+            if (serverError) showOffline(url, "server");
         });
         contents.on("did-finish-load", () => {
             // The stopped error page is not a loaded Genos page.
