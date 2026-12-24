@@ -14,6 +14,12 @@ const retry = () => {
     window.location.assign("retry");
 };
 
+// The server answered with an error of its own: the network is not what to check.
+if (query.has("server")) {
+    document.querySelector("#why")!.textContent =
+        "Genos is having trouble. This page tries again by itself.";
+}
+
 // A failed try loads this page again with ?tried, so the person sees that it happened.
 if (query.has("tried")) {
     status.textContent = `Still no connection at ${new Date().toLocaleTimeString()}.`;

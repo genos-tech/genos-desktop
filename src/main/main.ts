@@ -320,7 +320,36 @@ const start = (): void => {
             pageGone();
             if (!quitting) loadSite(window, home);
         });
+        /** A Genos address that answered with the server's own error page, until it is put away. */
+        let serverError: string | null = null;
+        const showOffline = (url: string, why?: "server") => {
+            offlineTarget = isGenosUrl(url, origin) ? url : home;
+            log("page-offline");
+            const query = new URLSearchParams();
+            if (why) query.set(why, "");
+            if (retryingOffline) query.set("tried", "");
+            void window.loadURL(`${localUrl("offline.html")}?${query}`);
+        };
+        // The server is down: its error page is not shown. This sees the answer the page got, also
+        // when the site's service worker passed it on. What a loaded page asks for is not seen here.
+        contents.on("did-navigate", (_event, url, status) => {
+            if (url.startsWith(`${LOCAL_ORIGIN}/`)) return;
+            serverError = status >= 500 && isGenosUrl(url, origin) ? url : null;
+            // The window's preload has stopped the page before anything of it was drawn.
+            if (serverError) showOffline(url, "server");
+        });
         contents.on("did-finish-load", () => {
+            // The stopped error page is not a loaded Genos page.
+            if (serverError) {
+                if (!contents.getURL().startsWith(`${LOCAL_ORIGIN}/`)) return;
+                // Back must not lead to it, and a long outage must not fill the history with it.
+                const history = contents.navigationHistory;
+                const before = history.getActiveIndex() - 1;
+                if (before >= 0 && history.getEntryAtIndex(before)?.url === serverError) {
+                    history.removeEntryAtIndex(before);
+                }
+                serverError = null;
+            }
             // Back must not lead from "Update Genos" into Genos.
             if (contents.getURL().startsWith(localUrl("update.html"))) {
                 contents.navigationHistory.clear();
@@ -340,10 +369,7 @@ const start = (): void => {
         contents.on("did-fail-load", (_event, code, _description, url, isMainFrame) => {
             // -3 is a load that was cancelled, for example by the next one.
             if (!isMainFrame || code === -3 || !/^https?:/.test(url)) return;
-            offlineTarget = isGenosUrl(url, origin) ? url : home;
-            log("page-offline");
-            const tried = retryingOffline ? "?tried" : "";
-            void window.loadURL(`${localUrl("offline.html")}${tried}`);
+            showOffline(url);
         });
         // The no-network page's button. The rule for every page stops the navigation itself.
         contents.on("will-navigate", (details) => {

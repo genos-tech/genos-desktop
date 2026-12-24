@@ -61,6 +61,10 @@ You stay signed in the way you do in a browser. Without a network:
   the site's own offline screen. The same if the network drops while you use it.
 - Quick capture says "Not saved. No connection." and keeps the text.
 
+When the Genos server is down and answers a page with an error of its own (any 5xx, also from the
+network in front of it), the app shows "Genos can't be reached" in its place, says that Genos is
+having trouble, and tries again in the same way. Other error answers, and requests made by a page that is already open, are left to Genos.
+
 ## Google and GitHub
 
 1. The button in the app opens your normal browser.
