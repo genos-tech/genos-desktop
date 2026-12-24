@@ -14,6 +14,8 @@ ships. On top of that:
 - **A menu bar icon**: open Genos, quick capture, settings, quit.
 - **Settings**: the quick capture keys, start Genos when you log in (it then waits in the menu
   bar), notifications on or off, and on a Mac the notification sound.
+- On a Mac the top of the window is a slim strip in the colours of the Genos theme, with the three
+  window buttons in it, in place of the macOS title bar.
 - Closing the window keeps the app running. **Quit Genos** (menu bar icon or Cmd+Q) ends it.
 - **Google and GitHub** (signing in, and connecting an account) happen in your normal browser.
 - Links to anywhere else open in your normal browser.
@@ -97,6 +99,17 @@ hold back both, and **System Settings > Notifications > Genos** still turns soun
 It works while any other program is in front. If another program already uses the keys, the app
 says so and keeps your old ones. macOS does not report every conflict (keys that the system keeps
 for itself, for example), so if nothing happens when you press them, choose others.
+
+## The top of the window on a Mac
+
+The app hides the macOS title bar and puts the window buttons into a strip of 38 px
+(`src/shared/windowStrip.ts`). The page draws that strip, so it follows the theme chosen in Genos. The
+page knows from a mark on its `<html>`, `data-window-strip`, that the app puts there; it is a sign
+only, with no function behind it. In full screen, where there are no buttons, the app takes it away.
+The app's own pages in that window draw the same strip. Quick capture and Settings have none.
+
+The Genos site draws the strip since the web change that came before this one. A Genos page without
+it would have no place to move the window by.
 
 ## How quick capture saves
 

@@ -26,6 +26,11 @@ export const Channel = {
     /** Main → Genos page: that notification was clicked. */
     siteNotifyClicked: "site:notify-clicked",
 
+    /** The Genos window's page → main: is the strip with the window buttons there? */
+    windowStripAsk: "window:strip-ask",
+    /** Main → the Genos window's page: it is there (true), or gone in full screen (false). */
+    windowStrip: "window:strip",
+
     captureLoad: "capture:load",
     captureDraft: "capture:draft",
     captureSave: "capture:save",

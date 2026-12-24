@@ -1,3 +1,20 @@
+/* The Genos window on a Mac has no title bar: the strip that holds its three buttons, in the colours
+   Genos uses for its own (src/shared/windowStrip.ts). */
+:root[data-window-strip] body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: 38px;
+    background: #f6f4f9;
+    border-bottom: 1px solid #e3dfe8;
+    -webkit-app-region: drag;
+}
+@media (prefers-color-scheme: dark) {
+    :root[data-window-strip] body::before {
+        background: #110f15;
+        border-bottom-color: #26232d;
+    }
+}
 body {
     display: flex;
     align-items: center;

@@ -30,6 +30,7 @@ import {
     type SoundState,
     type SoundTest,
 } from "../shared/protocol.js";
+import { WINDOW_STRIP_FRAME, WINDOW_STRIP_SWITCH } from "../shared/windowStrip.js";
 import {
     isSoundChoice,
     MAX_SOUND_SOURCE_BYTES,
@@ -253,15 +254,24 @@ const start = (): void => {
             paintWhenInitiallyHidden: !startQuietly,
             title: "Genos",
             backgroundColor: nativeTheme.shouldUseDarkColors ? "#17161c" : "#ffffff",
+            // On a Mac the page draws the top of the window, with the window buttons in it.
+            ...(isMac ? WINDOW_STRIP_FRAME : {}),
             webPreferences: windowPreferences({
                 preload: fromApp("dist", "preload", "site.cjs"),
                 partition: SITE_PARTITION,
                 isPackaged: app.isPackaged,
-                args: [`--genos-origin=${origin}`],
+                args: [`--genos-origin=${origin}`, ...(isMac ? [WINDOW_STRIP_SWITCH] : [])],
             }),
         });
         siteWindow = window;
         const contents = window.webContents;
+
+        if (isMac) {
+            // Full screen has no window buttons, so no strip either.
+            const tellStrip = () => contents.send(Channel.windowStrip, !window.isFullScreen());
+            window.on("enter-full-screen", tellStrip);
+            window.on("leave-full-screen", tellStrip);
+        }
 
         // Shown when the page has drawn, or after a few seconds: on a very slow network an app
         // with no window would look as if it never opened.
@@ -671,6 +681,11 @@ const start = (): void => {
     };
 
     const listen = () => {
+        // Asked by each new page of the Genos window, Genos or the app's own.
+        ipcMain.handle(Channel.windowStripAsk, (event) => {
+            if (!fromSite(event) && !fromLocal(event, siteWindow)) throw new Error("Refused");
+            return isMac && !siteWindow?.isFullScreen();
+        });
         ipcMain.on(Channel.siteReady, (event, ready: unknown) => {
             if (fromSite(event) && typeof ready === "boolean") pageReady = ready;
         });

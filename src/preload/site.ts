@@ -5,9 +5,29 @@
 import { contextBridge, ipcRenderer } from "electron";
 
 import { Channel } from "../shared/protocol.js";
+import { WINDOW_STRIP_MARK, WINDOW_STRIP_SWITCH } from "../shared/windowStrip.js";
 
 const PREFIX = "--genos-origin=";
 const origin = process.argv.find((arg) => arg.startsWith(PREFIX))?.slice(PREFIX.length);
+
+// The strip with the window buttons: a mark on <html> that the page's style sheet draws it by. It
+// is there before the first paint, on every page of this window, the app's own included.
+if (process.argv.includes(WINDOW_STRIP_SWITCH) && window.top === window) {
+    let hasStrip = true;
+    const mark = () => document.documentElement?.toggleAttribute(WINDOW_STRIP_MARK, hasStrip);
+    const change = (next: unknown) => {
+        hasStrip = next === true;
+        mark();
+    };
+    mark();
+    // This runs before the page's own <html> has been read.
+    const arrival = new MutationObserver(mark);
+    arrival.observe(document, { childList: true });
+    document.addEventListener("DOMContentLoaded", () => arrival.disconnect(), { once: true });
+    ipcRenderer.on(Channel.windowStrip, (_event, next: unknown) => change(next));
+    // A page that opens while the window is in full screen.
+    ipcRenderer.invoke(Channel.windowStripAsk).then(change, () => undefined);
+}
 
 type Request = { id: string; kind: string; text: string };
 type Answer = { ok: boolean; reason?: string };
