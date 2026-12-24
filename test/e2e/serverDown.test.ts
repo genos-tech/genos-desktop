@@ -29,6 +29,9 @@ const history = () =>
 
 const cannotBeReached = async (page: Page) => {
     await expect(page.locator("h1")).toHaveText("Genos can’t be reached");
+    await expect(page.locator("#why")).toHaveText(
+        "Genos is having trouble. This page tries again by itself."
+    );
 };
 
 const comesBack = async (page: Page) => {
@@ -54,6 +57,7 @@ for (const status of [500, 502, 503, 504, 522]) {
                 .poll(() => site.seen.asked.filter((url) => url === "/workspace").length)
                 .toBe(asked + 1);
             await expect(page.locator("#status")).toContainText("Still no connection");
+            await cannotBeReached(page);
         }
         // It stays: no loop of loads between the two pages.
         const asked = site.seen.asked.length;

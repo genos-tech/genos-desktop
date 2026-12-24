@@ -180,6 +180,9 @@ test("without a network there is a message, not an empty window", async () => {
     app = await launch(offline.origin);
     const page = await pageFor(app, "offline.html");
     await expect(page.locator("h1")).toHaveText("Genos can’t be reached");
+    await expect(page.locator("#why")).toHaveText(
+        "Check your network. This page tries again by itself."
+    );
     await page.click("#retry");
     await expect(page.locator("#status")).toContainText("Still no connection");
     const capture = await openCapture();
