@@ -131,7 +131,7 @@ jobs:
             - name: Download Electron
               run: node node_modules/electron/install.js
             - name: Build the app and its .deb package
-              run: npm run build && npx electron-forge make --targets @electron-forge/maker-deb
+              run: npm run build && npx electron-forge make
             - name: Install the package as a person would
               run: |
                   sudo apt-get update -qq
@@ -196,7 +196,7 @@ jobs:
             - name: Download Electron
               run: node node_modules/electron/install.js
             - name: Set up the installer tool
-              run: node node_modules/electron-winstaller/script/select-7z-arch.js
+              run: cd node_modules/electron-winstaller && node script/select-7z-arch.js
             - run: npm run typecheck
             - run: npm test
             - run: npm run build
