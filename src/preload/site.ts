@@ -87,6 +87,9 @@ let sent: Promise<unknown> = Promise.resolve();
 
 let handler: Handler | null = null;
 let signInHandler: SignInHandler | null = null;
+/** Opens a path inside the running page; true when it did. */
+type OpenHandler = (path: string) => unknown;
+let openHandler: OpenHandler | null = null;
 
 if (origin && window.location.origin === origin && window.top === window) {
     ipcRenderer.on(Channel.siteCapture, async (_event, request: Request) => {
@@ -101,6 +104,16 @@ if (origin && window.location.origin === origin && window.top === window) {
             ok: answer?.ok === true,
             reason: String(answer?.reason ?? ""),
         });
+    });
+
+    ipcRenderer.on(Channel.siteOpenAsk, (_event, asked: { id: string; path: string }) => {
+        let ok = false;
+        try {
+            ok = openHandler?.(asked.path) === true;
+        } catch {
+            // The address is loaded instead.
+        }
+        ipcRenderer.send(Channel.siteOpenAnswer, { id: asked.id, ok });
     });
 
     ipcRenderer.on(Channel.siteSignInAsk, async (_event, asked: Record<string, unknown>) => {
@@ -151,6 +164,23 @@ if (origin && window.location.origin === origin && window.top === window) {
                     icon: data,
                 })
             );
+        },
+
+        /**
+         * Say how to open a path of the workspace (a Genos link from another program) without
+         * loading the app again. `next` answers true when it opened it; anything else loads the
+         * address. Returns a function that takes the handler away again.
+         */
+        onOpen(next: unknown): () => void {
+            if (typeof next !== "function") throw new TypeError("onOpen takes a function");
+            const mine = next as OpenHandler;
+            openHandler = mine;
+            ipcRenderer.send(Channel.siteOpenReady, true);
+            return () => {
+                if (openHandler !== mine) return;
+                openHandler = null;
+                ipcRenderer.send(Channel.siteOpenReady, false);
+            };
         },
 
         /**
