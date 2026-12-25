@@ -55,6 +55,27 @@ export const isSignOut = (
     (change.cookie.domain ?? "").replace(/^\./, "") === new URL(apiOrigin).hostname &&
     (change.cause === "expired-overwrite" || change.cause === "explicit");
 
+/**
+ * Whose session a cookie of the API holds, or null for any other cookie. Only read, not checked:
+ * it decides what is cleared on this computer, never what somebody may do.
+ */
+export const sessionOwner = (
+    cookie: { name: string; domain?: string; value: string },
+    apiOrigin: string
+): string | null => {
+    if (cookie.name !== "refresh") return null;
+    if ((cookie.domain ?? "").replace(/^\./, "") !== new URL(apiOrigin).hostname) return null;
+    try {
+        const claims: unknown = JSON.parse(
+            Buffer.from(cookie.value.split(".")[1] ?? "", "base64url").toString("utf8")
+        );
+        const id = (claims as { user_id?: unknown } | null)?.user_id;
+        return typeof id === "string" && id ? id : null;
+    } catch {
+        return null;
+    }
+};
+
 /** Exact scheme, host and port; no user name or password in the address. */
 export const isGenosUrl = (url: string, origin: string): boolean => {
     const parsed = parse(url);

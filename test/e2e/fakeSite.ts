@@ -132,12 +132,16 @@ export const startFakeSite = async ({ silent = false } = {}) => {
             return void response.end(JSON.stringify(versions));
         }
         // The session cookie, given and taken back as genos-api does it.
-        if (request.url === "/session" || request.url === "/logout") {
+        if (request.url?.startsWith("/session") || request.url === "/logout") {
             const out = request.url === "/logout";
+            // `/session/anna` is a session of hers; `/session` one that names nobody.
+            const who = request.url?.split("/")[2];
+            const claims = Buffer.from(JSON.stringify({ user_id: who })).toString("base64url");
+            const session = who ? `e30.${claims}.${seen.asked.length}` : String(seen.asked.length);
             const life = out ? "expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0" : "Max-Age=3600";
             response.setHeader(
                 "set-cookie",
-                `refresh=${out ? '""' : seen.asked.length}; ${life}; HttpOnly; Path=/; SameSite=Lax`
+                `refresh=${out ? '""' : session}; ${life}; HttpOnly; Path=/; SameSite=Lax`
             );
             return void response.end();
         }

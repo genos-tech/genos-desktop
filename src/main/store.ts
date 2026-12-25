@@ -48,6 +48,7 @@ const parseBounds = (value: unknown): Bounds | undefined => {
 export const createStore = (directory: string) => {
     const settingsFile = join(directory, "settings.json");
     const draftFile = join(directory, "quick-capture-draft.json");
+    const ownerFile = join(directory, "session-owner.json");
     return {
         settings(): Settings {
             const value = read(settingsFile) as Partial<Settings> | null;
@@ -70,6 +71,14 @@ export const createStore = (directory: string) => {
         },
         saveDraft(draft: Draft): void {
             write(draftFile, draft);
+        },
+        /** The id of the person who was signed in last. */
+        owner(): string | null {
+            const id = (read(ownerFile) as { id?: unknown } | null)?.id;
+            return typeof id === "string" ? id : null;
+        },
+        saveOwner(id: string): void {
+            write(ownerFile, { id });
         },
     };
 };

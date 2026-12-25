@@ -64,6 +64,7 @@ import {
     isProvider,
     isSafeExternalUrl,
     isSignOut,
+    sessionOwner,
     isTrustedSender,
     resolveApiOrigin,
     resolveOrigin,
@@ -907,10 +908,18 @@ const start = (): void => {
         // The page clears what it keeps itself at a sign-out. What only the app can clear goes here,
         // so that the next person at this computer does not find it: text that was not saved yet,
         // and the browser's copies of files that were opened.
-        site.cookies.on("changed", (_event, cookie, cause, removed) => {
-            if (!isSignOut({ cookie, cause, removed }, apiOrigin)) return;
+        const leaveNothing = () => {
             store.saveDraft({ kind: "todo", text: "" });
             void site.clearCache().catch(() => log("the cache could not be cleared"));
+        };
+        site.cookies.on("changed", (_event, cookie, cause, removed) => {
+            if (isSignOut({ cookie, cause, removed }, apiOrigin)) return leaveNothing();
+            // A session that ran out or was ended elsewhere takes no cookie back. The next
+            // person's session shows it.
+            const owner = removed ? null : sessionOwner(cookie, apiOrigin);
+            if (!owner || owner === store.owner()) return;
+            if (store.owner()) leaveNothing();
+            store.saveOwner(owner);
         });
 
         const local = session.fromPartition(LOCAL_PARTITION);
