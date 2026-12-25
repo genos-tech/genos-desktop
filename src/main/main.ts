@@ -1,4 +1,5 @@
-import { readFileSync, statSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import {
     app,
@@ -51,6 +52,15 @@ import {
 import { appMenu, trayMenu, type MenuActions } from "./menus.js";
 import { createNotifier } from "./notifier.js";
 import { fromApp } from "./paths.js";
+import {
+    HIDDEN_SWITCH,
+    linkIn,
+    loginItem,
+    squirrelEvent,
+    squirrelShortcutArgs,
+    squirrelUpdater,
+    type SquirrelEvent,
+} from "./platform.js";
 import { createPageRequests } from "./pageRequests.js";
 import { windowPreferences } from "./preferences.js";
 import {
@@ -93,6 +103,10 @@ const CHECK_UPDATE_URL = localUrl("check-update");
 const UPDATE_CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 
 const isMac = process.platform === "darwin";
+
+/** True for an app put there by the Windows installer. */
+const installedOnWindows = () =>
+    process.platform === "win32" && existsSync(squirrelUpdater(process.execPath));
 
 /** Plain lines for a person or a build check to read. Never an address: it may carry a secret. */
 const log = (what: string) => console.log(`genos-desktop: ${what}`);
@@ -256,6 +270,8 @@ const start = (): void => {
             paintWhenInitiallyHidden: !startQuietly,
             title: "Genos",
             backgroundColor: nativeTheme.shouldUseDarkColors ? "#17161c" : "#ffffff",
+            // Linux takes the picture for the window and the taskbar from the window itself.
+            ...(process.platform === "linux" ? { icon: fromApp("assets", "logo.png") } : {}),
             // On a Mac the page draws the top of the window, with the window buttons in it.
             ...(isMac ? WINDOW_STRIP_FRAME : {}),
             webPreferences: windowPreferences({
@@ -631,8 +647,13 @@ const start = (): void => {
     };
 
     // macOS and Windows keep the list of programs that start at login; Linux has none to ask.
+    // Windows finds the item again only when it is asked for by the same command.
+    const loginArgs = (): [Electron.LoginItemSettingsOptions] | [] =>
+        process.platform === "win32" ? [loginItem(process.execPath, installedOnWindows())] : [];
     const startAtLogin = () =>
-        process.platform === "linux" ? null : app.getLoginItemSettings().openAtLogin;
+        process.platform === "linux"
+            ? null
+            : app.getLoginItemSettings(...loginArgs()).openAtLogin;
 
     const appSettings = (): AppSettings => ({
         ...shortcutState(),
@@ -680,10 +701,20 @@ const start = (): void => {
     };
 
     const createTray = () => {
-        const icon = nativeImage.createFromPath(fromApp("assets", "trayTemplate.png"));
+        // A Mac colours its black picture to fit the menu bar. Elsewhere it is shown as it is,
+        // and black would not be seen on a dark taskbar: the Genos logo goes there.
+        const picture = isMac
+            ? "trayTemplate.png"
+            : process.platform === "win32"
+              ? "icon.ico"
+              : "logo.png";
+        let icon = nativeImage.createFromPath(fromApp("assets", picture));
         if (isMac) icon.setTemplateImage(true);
+        else if (process.platform === "linux") icon = icon.resize({ width: 32, height: 32 });
         tray = new Tray(icon);
         tray.setToolTip("Genos");
+        // A click opens the menu on a Mac; on Windows and Linux it is expected to open the app.
+        if (!isMac) tray.on("click", showSite);
         refreshTray();
     };
 
@@ -785,7 +816,7 @@ const start = (): void => {
         });
         handleLocal(Channel.settingsSetStartAtLogin, settingsOnly, (on) => {
             if (typeof on === "boolean" && startAtLogin() !== null) {
-                app.setLoginItemSettings({ openAtLogin: on });
+                app.setLoginItemSettings({ openAtLogin: on, ...loginArgs()[0] });
             }
             return appSettings();
         });
@@ -914,10 +945,15 @@ const start = (): void => {
         openPage(path);
     });
     app.on("second-instance", (_event, argv) => {
-        const url = argv.find((argument) => argument.startsWith(`${APP_SCHEME}:`));
+        const url = linkIn(argv, APP_SCHEME);
         if (url) openAppAddress(url);
         else showSite();
     });
+    // Started by a link while not running: Windows and Linux pass it as an argument.
+    if (!isMac) {
+        const url = linkIn(process.argv, APP_SCHEME);
+        if (url) openAppAddress(url);
+    }
     app.on("activate", showSite);
     app.on("before-quit", () => (quitting = true));
     app.on("will-quit", () => globalShortcut.unregisterAll());
@@ -932,7 +968,9 @@ const start = (): void => {
         Menu.setApplicationMenu(
             Menu.buildFromTemplate(appMenu({ isMac, isPackaged: app.isPackaged }, actions))
         );
-        startQuietly = isMac && app.getLoginItemSettings().wasOpenedAtLogin;
+        startQuietly = isMac
+            ? app.getLoginItemSettings().wasOpenedAtLogin
+            : process.argv.includes(HIDDEN_SWITCH);
         const window = createSiteWindow();
         createTray();
         captureWindow = createCaptureWindow();
@@ -945,7 +983,9 @@ const start = (): void => {
                     .showMessageBox(window, {
                         type: "warning",
                         message: "Another program already uses the quick capture keys.",
-                        detail: "Choose other keys, or use the menu bar icon.",
+                        detail: isMac
+                            ? "Choose other keys, or use the menu bar icon."
+                            : "Choose other keys, or use the Genos icon by the clock.",
                         buttons: ["Choose keys", "Later"],
                         defaultId: 0,
                         cancelId: 1,
@@ -972,12 +1012,29 @@ const start = (): void => {
     });
 };
 
+/** The Windows installer's calls: the shortcuts are made or removed, and the app ends. */
+const installerStep = (event: SquirrelEvent) => {
+    if (event === "uninstall") {
+        app.removeAsDefaultProtocolClient(APP_SCHEME);
+        app.setLoginItemSettings({ openAtLogin: false, ...loginItem(process.execPath, true) });
+    }
+    const args = squirrelShortcutArgs(event, basename(process.execPath));
+    if (!args) return app.quit();
+    spawn(squirrelUpdater(process.execPath), args, { detached: true }).on("close", () =>
+        app.quit()
+    );
+};
+
+const installerEvent = process.platform === "win32" ? squirrelEvent(process.argv) : null;
+
 if (!app.isPackaged && process.env.GENOS_DESKTOP_DATA_DIR) {
     app.setPath("userData", process.env.GENOS_DESKTOP_DATA_DIR);
 }
 
 if (app.isPackaged && FORBIDDEN_SWITCHES.some((name) => app.commandLine.hasSwitch(name))) {
     app.exit(1);
+} else if (installerEvent) {
+    installerStep(installerEvent);
 } else if (!app.requestSingleInstanceLock()) {
     app.quit();
 } else {
