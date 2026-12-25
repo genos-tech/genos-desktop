@@ -80,7 +80,20 @@ test("on Windows, starting at login goes into the system's own list and comes ou
     await box(settings).check();
     await expect(settings.getByRole("status")).toHaveText("✓ Saved");
     // Asked of the system again, by a new Settings window.
-    await settings.close();
+    // Closed as the window's own button does it, and gone before the next one is asked for.
+    await app.evaluate(
+        ({ BrowserWindow }) =>
+            new Promise<void>((done) => {
+                const window = BrowserWindow.getAllWindows().find((one) =>
+                    one.webContents.getURL().includes("settings.html")
+                )!;
+                window.once("closed", () => done());
+                window.close();
+            })
+    );
+    await expect
+        .poll(() => app.windows().some((page) => page.url().includes("settings.html")))
+        .toBe(false);
     settings = await open();
     await expect(box(settings)).toBeChecked();
     await box(settings).uncheck();
