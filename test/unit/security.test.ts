@@ -8,7 +8,9 @@ import {
     isGenosUrl,
     isProviderSignInUrl,
     isSafeExternalUrl,
+    isSignOut,
     isTrustedSender,
+    PRODUCTION_API_ORIGIN,
     PRODUCTION_ORIGIN,
     resolveOrigin,
 } from "../../src/main/security.js";
@@ -183,5 +185,24 @@ describe("an address that only reports the Genos origin", () => {
         const blob = "blob:https://genosai.dev/6b1c0c1e-9d7a-4f3e-9a55-0d8f3c2b1a00";
         expect(isGenosUrl(blob, PRODUCTION_ORIGIN)).toBe(false);
         expect(classifyNavigation(blob, PRODUCTION_ORIGIN)).toBe("blocked");
+    });
+});
+
+describe("a sign-out", () => {
+    const cookie = { name: "refresh", domain: "api.genosai.dev" };
+    const change = { cookie, cause: "expired-overwrite", removed: true };
+    const is = (part: Partial<Parameters<typeof isSignOut>[0]>) =>
+        isSignOut({ ...change, ...part }, PRODUCTION_API_ORIGIN);
+
+    it("is the session cookie of the API being taken back", () => {
+        expect(is({})).toBe(true);
+        expect(is({ cause: "explicit" })).toBe(true);
+    });
+
+    it("is not a renewal, a new cookie, or a cookie of something else", () => {
+        expect(is({ cause: "overwrite" })).toBe(false);
+        expect(is({ removed: false })).toBe(false);
+        expect(is({ cookie: { ...cookie, name: "known_browser" } })).toBe(false);
+        expect(is({ cookie: { ...cookie, domain: "example.com" } })).toBe(false);
     });
 });

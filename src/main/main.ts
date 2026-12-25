@@ -63,6 +63,7 @@ import {
     parseGenosLink,
     isProvider,
     isSafeExternalUrl,
+    isSignOut,
     isTrustedSender,
     resolveApiOrigin,
     resolveOrigin,
@@ -903,6 +904,14 @@ const start = (): void => {
         );
         site.setDevicePermissionHandler(() => false);
         serveLocalPages(site, OFFLINE_FILES);
+        // The page clears what it keeps itself at a sign-out. What only the app can clear goes here,
+        // so that the next person at this computer does not find it: text that was not saved yet,
+        // and the browser's copies of files that were opened.
+        site.cookies.on("changed", (_event, cookie, cause, removed) => {
+            if (!isSignOut({ cookie, cause, removed }, apiOrigin)) return;
+            store.saveDraft({ kind: "todo", text: "" });
+            void site.clearCache().catch(() => log("the cache could not be cleared"));
+        });
 
         const local = session.fromPartition(LOCAL_PARTITION);
         local.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));

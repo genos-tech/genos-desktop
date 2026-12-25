@@ -85,6 +85,8 @@ jobs:
               run: >
                   plutil -extract CFBundleURLTypes json -o - "$APP/Contents/Info.plist" |
                   grep -F '"dev.genosai.desktop"'
+            - name: Check that downloaded files are marked as such
+              run: test "$(plutil -extract LSFileQuarantineEnabled raw "$APP/Contents/Info.plist")" = true
             - name: Check the fuses
               run: npx @electron/fuses read --app "$APP"
             - name: Check that the sounds are where macOS looks for them
