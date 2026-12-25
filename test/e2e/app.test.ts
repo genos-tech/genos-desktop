@@ -184,7 +184,7 @@ test("without a network there is a message, not an empty window", async () => {
         "Check your network. This page tries again by itself."
     );
     await page.click("#retry");
-    await expect(page.locator("#status")).toContainText("Still no connection");
+    await expect(page.locator("#status")).toHaveText(/^Still no connection at .+\.$/);
     const capture = await openCapture();
     await capture.fill("#text", "No network here");
     await capture.press("#text", "Enter");
