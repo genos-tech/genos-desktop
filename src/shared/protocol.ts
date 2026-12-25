@@ -9,6 +9,13 @@ export const Channel = {
     /** Main → Genos page: save this. */
     siteCapture: "site:capture",
 
+    /** Genos page → main: it can (true) or can no longer (false) open a path without a new load. */
+    siteOpenReady: "site:open-ready",
+    /** Main → Genos page: open this path of the workspace. */
+    siteOpenAsk: "site:open-ask",
+    /** Genos page → main: did it? */
+    siteOpenAnswer: "site:open-answer",
+
     /** Genos page → main: it can (true) or can no longer (false) finish a browser sign-in. */
     siteSignInReady: "site:sign-in-ready",
     /** Main → Genos page: a question about a browser sign-in. */
