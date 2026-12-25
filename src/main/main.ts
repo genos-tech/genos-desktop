@@ -1051,9 +1051,10 @@ const installerStep = (event: SquirrelEvent) => {
     }
     const args = squirrelShortcutArgs(event, basename(process.execPath));
     if (!args) return app.quit();
-    spawn(squirrelUpdater(process.execPath), args, { detached: true }).on("close", () =>
-        app.quit()
-    );
+    // Without the installer's program (the zip), there is nothing to tell it: the app just ends.
+    spawn(squirrelUpdater(process.execPath), args, { detached: true })
+        .on("error", () => app.quit())
+        .on("close", () => app.quit());
 };
 
 const installerEvent = process.platform === "win32" ? squirrelEvent(process.argv) : null;

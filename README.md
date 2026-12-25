@@ -44,13 +44,15 @@ CI keeps the built app as a workflow artifact for 14 days.
 The same app, with these differences:
 
 - The window keeps the system's own title bar and shows the app's menu under it.
-- The icon sits by the clock (the notification area, or the panel on Linux). A click opens Genos.
+- The icon sits by the clock (the notification area, or the panel on Linux). A click opens Genos on
+  Windows; on Linux it may open the menu instead, depending on the desktop.
   Stock GNOME shows such icons only with the AppIndicator extension (Ubuntu has it on); without an
   icon, starting Genos again brings the window back.
 - The quick capture keys are **Ctrl+Alt+G**. On Linux with Wayland the system asks the first time
   whether the app may have them.
 - **Start Genos when you log in** is on Windows only.
-- No number on the taskbar icon for unread messages, and no choice of the notification sound.
+- No unread number on the icon on Windows (some Linux docks show one), and no choice of the
+  notification sound.
 
 Each CI run keeps the builds for 14 days:
 
@@ -194,6 +196,8 @@ Node 24 (`.nvmrc`).
 ```bash
 npm ci
 node node_modules/electron/install.js   # downloads Electron once
+# Windows only, once, before `npm run make`:
+(cd node_modules/electron-winstaller && node script/select-7z-arch.js)
 npm start                               # build and run
 ```
 
