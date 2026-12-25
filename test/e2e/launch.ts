@@ -12,7 +12,7 @@ export const launch = async (
     switches: string[] = []
 ) => {
     const app = await _electron.launch({
-        args: [...switches, "."],
+        args: ["-r", "./test/e2e/preload.cjs", ...switches, "."],
         // Playwright would force the light scheme; the app follows the system.
         colorScheme: null,
         env: {
