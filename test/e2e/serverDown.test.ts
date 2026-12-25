@@ -56,7 +56,7 @@ for (const status of [500, 502, 503, 504, 522]) {
             await expect
                 .poll(() => site.seen.asked.filter((url) => url === "/workspace").length)
                 .toBe(asked + 1);
-            await expect(page.locator("#status")).toContainText("Still no connection");
+            await expect(page.locator("#status")).toHaveText(/^Still not back at .+\.$/);
             await cannotBeReached(page);
         }
         // It stays: no loop of loads between the two pages.
@@ -86,7 +86,7 @@ test("the same when the site's service worker passes the answer on", async () =>
     await page.evaluate(() => setTimeout(() => window.location.reload(), 0));
     await cannotBeReached(page);
     await page.click("#retry");
-    await expect(page.locator("#status")).toContainText("Still no connection");
+    await expect(page.locator("#status")).toHaveText(/^Still not back at .+\.$/);
     await comesBack(page);
     expect(site.seen.drawn).toBe(0);
 });

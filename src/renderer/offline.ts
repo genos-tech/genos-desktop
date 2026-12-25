@@ -15,14 +15,16 @@ const retry = () => {
 };
 
 // The server answered with an error of its own: the network is not what to check.
-if (query.has("server")) {
+const serverDown = query.has("server");
+if (serverDown) {
     document.querySelector("#why")!.textContent =
         "Genos is having trouble. This page tries again by itself.";
 }
 
 // A failed try loads this page again with ?tried, so the person sees that it happened.
 if (query.has("tried")) {
-    status.textContent = `Still no connection at ${new Date().toLocaleTimeString()}.`;
+    const still = serverDown ? "Still not back" : "Still no connection";
+    status.textContent = `${still} at ${new Date().toLocaleTimeString()}.`;
 }
 
 button.addEventListener("click", retry);
