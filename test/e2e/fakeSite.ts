@@ -37,6 +37,16 @@ const workspace = (otherSite: string) =>
       return window.signInAnswers[question.step];
     });
   }
+  // A page that opens links itself, as the real one does with its router.
+  window.opened = [];
+  if (window.genosDesktop && location.search.includes("opens")) {
+    window.stopOpening = window.genosDesktop.onOpen((path) => {
+      window.opened.push(path);
+      if (path.includes("fresh")) return false;
+      history.pushState(null, "", path);
+      return true;
+    });
+  }
   window.captures = [];
   window.answer = { ok: true };
   if (window.genosDesktop && !location.search.includes("nohandler")) {
