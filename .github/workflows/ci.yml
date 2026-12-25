@@ -114,3 +114,144 @@ jobs:
                   name: screenshot-mac-${{ matrix.arch }}
                   path: shots/
                   retention-days: 14
+
+    linux:
+        name: linux package
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: .nvmrc
+                  cache: npm
+            - run: npm ci
+            - name: Download Electron
+              run: node node_modules/electron/install.js
+            - name: Build the app and its .deb package
+              run: npm run build && npx electron-forge make
+            - name: Install the package as a person would
+              run: |
+                  sudo apt-get update -qq
+                  sudo apt-get install -qq -y xvfb dbus-x11 libglib2.0-bin desktop-file-utils imagemagick
+                  sudo apt-get install -qq -y ./out/make/deb/x64/*.deb
+            - name: Check what the package says about itself
+              run: |
+                  dpkg -s dev.genosai.desktop | grep -E "^(Package|Version|Depends)"
+                  desktop=/usr/share/applications/dev.genosai.desktop.desktop
+                  cat "$desktop"
+                  desktop-file-validate "$desktop"
+                  xdg-mime query default x-scheme-handler/dev.genosai.desktop | grep -Fx dev.genosai.desktop.desktop
+            - name: Check the fuses
+              run: npx @electron/fuses read --app /usr/lib/dev.genosai.desktop/Genos
+            - name: Start the installed app, and open a sign-in link
+              run: |
+                  mkdir shots
+                  xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- bash -c '
+                      node scripts/smoke.mjs /usr/bin/dev.genosai.desktop || exit 1
+                      dev.genosai.desktop --host-resolver-rules="MAP * ~NOTFOUND" > /dev/null 2>&1 &
+                      sleep 8
+                      import -window root shots/linux-first-start.png
+                      kill %1
+                  '
+            - name: Check that the system takes a notification
+              run: |
+                  sudo apt-get install -qq -y dunst
+                  sudo chown root:root node_modules/electron/dist/chrome-sandbox
+                  sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+                  xvfb-run -a dbus-run-session -- bash -c 'dunst & sleep 2; npx playwright test system'
+              env:
+                  GENOS_E2E_NOTIFICATIONS: "1"
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: genos-linux-x64-deb
+                  path: out/make/deb/x64/*.deb
+                  if-no-files-found: error
+                  retention-days: 14
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: always()
+              with:
+                  name: screenshot-linux
+                  path: shots/
+                  retention-days: 14
+
+    windows:
+        name: windows x64
+        runs-on: windows-latest
+        timeout-minutes: 30
+        defaults:
+            run:
+                shell: bash
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: .nvmrc
+                  cache: npm
+            - run: npm ci
+            - name: Download Electron
+              run: node node_modules/electron/install.js
+            - name: Set up the installer tool
+              run: cd node_modules/electron-winstaller && node script/select-7z-arch.js
+            - run: npm run typecheck
+            - run: npm test
+            - run: npm run build
+            - name: Drive the app
+              run: npx playwright test
+              env:
+                  GENOS_E2E_NOTIFICATIONS: "1"
+            - name: Build the installer and the zip
+              run: npx electron-forge make --arch=x64
+            - name: Install as a person would
+              shell: pwsh
+              run: |
+                  $setup = (Get-ChildItem -Recurse out/make/squirrel.windows -Filter Genos-Setup.exe).FullName
+                  Start-Process $setup -ArgumentList "--silent" -Wait
+                  $link = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Genos\Genos.lnk"
+                  foreach ($i in 1..60) { if (Test-Path $link) { break }; Start-Sleep 1 }
+                  if (-not (Test-Path $link)) { Get-ChildItem -Recurse "$env:LOCALAPPDATA\Genos"; throw "No Start menu shortcut" }
+                  $exe = (Get-ChildItem "$env:LOCALAPPDATA\Genos\app-*\Genos.exe").FullName
+                  "APP=$exe" >> $env:GITHUB_ENV
+                  Start-Sleep 10
+                  Stop-Process -Name Genos -Force -ErrorAction SilentlyContinue
+            - name: Check the fuses
+              run: npx @electron/fuses read --app "$APP"
+            - name: Start the installed app, and open a sign-in link
+              run: node scripts/smoke.mjs "$APP"
+            - name: Picture of the screen with the app running
+              shell: pwsh
+              run: |
+                  New-Item -ItemType Directory -Force shots | Out-Null
+                  Start-Process $env:APP -ArgumentList '--host-resolver-rules="MAP * ~NOTFOUND"'
+                  Start-Sleep 10
+                  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+                  $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+                  $picture = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+                  [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $area.Size)
+                  $picture.Save("$PWD\shots\windows-first-start.png")
+                  Stop-Process -Name Genos -Force
+            - name: Uninstall, and check that nothing of it is left to start
+              shell: pwsh
+              run: |
+                  Start-Process "$env:LOCALAPPDATA\Genos\Update.exe" -ArgumentList "--uninstall -s" -Wait
+                  Start-Sleep 10
+                  if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Genos\Genos.lnk") { throw "The shortcut stayed" }
+                  if (Test-Path "HKCU:\Software\Classes\dev.genosai.desktop") { throw "The link scheme stayed" }
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: genos-windows-x64
+                  path: |
+                      out/make/squirrel.windows/x64/Genos-Setup.exe
+                      out/make/zip/win32/x64/*.zip
+                  if-no-files-found: error
+                  retention-days: 14
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: always()
+              with:
+                  name: screenshot-windows
+                  path: shots/
+                  retention-days: 14

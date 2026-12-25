@@ -164,13 +164,20 @@ test("the shortcut can be changed, and says when the keys are taken", async () =
 });
 
 test("the keys open quick capture from outside the app", async () => {
-    test.skip(!process.env.GENOS_E2E_XDOTOOL, "needs xdotool and an X screen");
+    const onWindows = process.platform === "win32";
+    test.skip(!onWindows && !process.env.GENOS_E2E_XDOTOOL, "needs xdotool and an X screen");
     await start();
     await pageFor(app, "capture.html");
     await app.evaluate(({ BrowserWindow }) =>
         BrowserWindow.getAllWindows().forEach((window) => window.hide())
     );
-    execFileSync("xdotool", ["key", "ctrl+alt+g"]);
+    if (onWindows) {
+        // Ctrl+Alt+G, typed by the system's own scripting host.
+        const keys = "(New-Object -ComObject WScript.Shell).SendKeys('^%g')";
+        execFileSync("powershell", ["-NoProfile", "-Command", keys]);
+    } else {
+        execFileSync("xdotool", ["key", "ctrl+alt+g"]);
+    }
     await expect.poll(() => isShown(app, "capture.html")).toBe(true);
 });
 

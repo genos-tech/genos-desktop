@@ -62,3 +62,42 @@ test("starting at login is asked of the computer, and shown as it answers", asyn
     await app.close();
     site.close();
 });
+
+test("on Windows, starting at login goes into the system's own list and comes out again", async () => {
+    // It writes to the computer's list, so only on a build machine that is thrown away.
+    test.skip(process.platform !== "win32" || !process.env.CI, "for CI's Windows machine");
+    const site = await startFakeSite();
+    const app = await launch(site.origin);
+    const open = async () => {
+        await call(app, "openSettings");
+        return pageFor(app, "settings.html");
+    };
+    const box = (page: Awaited<ReturnType<typeof open>>) =>
+        page.getByLabel("Start Genos when you log in");
+
+    let settings = await open();
+    await expect(box(settings)).not.toBeChecked();
+    await box(settings).check();
+    await expect(settings.getByRole("status")).toHaveText("✓ Saved");
+    // Asked of the system again, by a new Settings window.
+    // Closed as the window's own button does it, and gone before the next one is asked for.
+    await app.evaluate(
+        ({ BrowserWindow }) =>
+            new Promise<void>((done) => {
+                const window = BrowserWindow.getAllWindows().find((one) =>
+                    one.webContents.getURL().includes("settings.html")
+                )!;
+                window.once("closed", () => done());
+                window.close();
+            })
+    );
+    await expect
+        .poll(() => app.windows().some((page) => page.url().includes("settings.html")))
+        .toBe(false);
+    settings = await open();
+    await expect(box(settings)).toBeChecked();
+    await box(settings).uncheck();
+    await expect(box(settings)).not.toBeChecked();
+    await app.close();
+    site.close();
+});
