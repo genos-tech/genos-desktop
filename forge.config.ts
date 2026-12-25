@@ -23,6 +23,9 @@ const config: ForgeConfig = {
         extraResource: BUILT_IN_SOUNDS.map(({ file }) => `assets/sounds/${file}`),
         // The address the browser comes back to after a sign-in.
         protocols: [{ name: "Genos", schemes: ["dev.genosai.desktop"] }],
+        // macOS marks each file the app writes as "from the internet", as a browser's downloads are,
+        // and asks before it opens a program among them. Chromium leaves this to the app.
+        extendInfo: { LSFileQuarantineEnabled: true },
         asar: true,
         ignore: (path: string) => path !== "" && !SHIPPED.test(path),
     },
