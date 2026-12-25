@@ -116,7 +116,9 @@ describe("permissions", () => {
     it("lists exactly three", () => {
         expect([...ALLOWED_PERMISSIONS].sort()).toEqual([
             "clipboard-sanitized-write",
+            "display-capture",
             "fullscreen",
+            "media",
             "notifications",
         ]);
     });
@@ -128,9 +130,7 @@ describe("permissions", () => {
     });
 
     it.each([
-        "media",
         "geolocation",
-        "display-capture",
         "clipboard-read",
         "openExternal",
         "fileSystem",

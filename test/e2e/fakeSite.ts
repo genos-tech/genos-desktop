@@ -24,8 +24,8 @@ const workspace = (otherSite: string) =>
 <a id="foreign-tab" href="${otherSite}/tab" target="_blank">a foreign link in a new tab</a>
 <a id="mail" href="mailto:someone@example.com">mail</a>
 <a id="google" href="/api/v2/oauth/google/initiate/?intent=login">Google</a>
-<iframe id="same" src="/embed"></iframe>
-<iframe id="other" src="${otherSite}/embed"></iframe>
+<iframe id="same" src="/embed" allow="microphone; camera; display-capture"></iframe>
+<iframe id="other" src="${otherSite}/embed" allow="microphone; camera; display-capture"></iframe>
 <script>
   window.questions = [];
   window.signInAnswers = { check: { ok: true }, finish: { ok: true, account: { name: "Ann", email: "ann@example.com" } } };

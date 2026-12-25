@@ -123,12 +123,15 @@ export const classifyNavigation = (url: string, origin: string): Navigation => {
  * - notifications: Genos shows one while its window is hidden.
  * - clipboard-sanitized-write: the "Copy link" and "Copy code" buttons.
  * - fullscreen: videos in notes and messages.
- * The microphone is not here: Genos has no calls yet. Add it with them.
+ * - media (microphone and camera) and display-capture (screen share): huddles. A Mac asks the
+ *   person itself; before any screen capture the app asks too (screenShare.ts).
  */
 export const ALLOWED_PERMISSIONS: ReadonlySet<string> = new Set([
     "notifications",
     "clipboard-sanitized-write",
     "fullscreen",
+    "media",
+    "display-capture",
 ]);
 
 export type PermissionRequest = {

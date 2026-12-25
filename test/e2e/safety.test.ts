@@ -1,4 +1,4 @@
-import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
+import { expect, test, type ElectronApplication, type Frame, type Page } from "@playwright/test";
 
 import { startFakeSite } from "./fakeSite.js";
 import { launch, pageFor, recorded } from "./launch.js";
@@ -128,6 +128,99 @@ test("a Google sign-in says it is coming instead of opening something broken", a
     expect((await recorded(app)).external).toEqual([]);
 });
 
+/** What a page or frame gets when it asks for the microphone, the camera and the screen. */
+const askForMedia = (frame: Page | Frame) =>
+    frame.evaluate(async () => {
+        const name = async (run: () => Promise<MediaStream>) => {
+            try {
+                (await run()).getTracks().forEach((track) => track.stop());
+                return "allowed";
+            } catch {
+                return "refused";
+            }
+        };
+        return {
+            microphone: await name(() => navigator.mediaDevices.getUserMedia({ audio: true })),
+            camera: await name(() => navigator.mediaDevices.getUserMedia({ video: true })),
+            screen: await name(() => navigator.mediaDevices.getDisplayMedia()),
+        };
+    });
+
+const nothing = { microphone: "refused", camera: "refused", screen: "refused" };
+
+/** The person's answer to "share your screen?": the first button shares the first screen. */
+const answerScreenQuestion = (response: number) =>
+    app.evaluate(({ dialog }, button) => {
+        dialog.showMessageBox = (async (...args: unknown[]) => {
+            const { message } = args[args.length - 1] as { message: string };
+            (globalThis as unknown as { record: { dialogs: string[] } }).record.dialogs.push(
+                message
+            );
+            return { response: button, checkboxChecked: false };
+        }) as typeof dialog.showMessageBox;
+    }, response);
+
+test("the Genos page may use the microphone and camera, and a screen the person chooses", async () => {
+    await answerScreenQuestion(0);
+    await genos.bringToFront();
+    expect(await askForMedia(genos)).toEqual({
+        microphone: "allowed",
+        camera: "allowed",
+        screen: "allowed",
+    });
+    expect((await recorded(app)).dialogs).toEqual(["Share your screen in this huddle?"]);
+
+    await answerScreenQuestion(1);
+    expect((await askForMedia(genos)).screen).toBe("refused");
+});
+
+// Electron also takes the older form of getUserMedia for a screen.
+test("the older way to ask for the screen asks the person too", async () => {
+    const takeScreen = () =>
+        genos.evaluate(async () => {
+            try {
+                const constraints = { video: { mandatory: { chromeMediaSource: "desktop" } } };
+                const stream = await navigator.mediaDevices.getUserMedia(
+                    constraints as unknown as MediaStreamConstraints
+                );
+                stream.getTracks().forEach((track) => track.stop());
+                return "allowed";
+            } catch {
+                return "refused";
+            }
+        });
+    const withSound = await genos.evaluate(() =>
+        navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }).then(
+            () => "allowed",
+            () => "refused"
+        )
+    );
+    expect(withSound).toBe("refused");
+    await answerScreenQuestion(1);
+    expect(await takeScreen()).toBe("refused");
+    expect((await recorded(app)).dialogs).toEqual(["Share your screen in this huddle?"]);
+});
+
+test("no frame and no other site gets the microphone, camera or screen", async () => {
+    await answerScreenQuestion(0);
+    for (const frame of genos.frames().filter((found) => found.url().endsWith("/embed"))) {
+        expect(await askForMedia(frame), frame.url()).toEqual(nothing);
+    }
+    // Another site in the window itself.
+    await app.evaluate(
+        ({ BrowserWindow }, url) =>
+            BrowserWindow.getAllWindows()
+                .find((window) => window.webContents.getURL().includes("/workspace"))!
+                .loadURL(url),
+        `${site.otherSite}/landing`
+    );
+    await genos.waitForURL(`${site.otherSite}/landing`);
+    expect(await askForMedia(genos)).toEqual(nothing);
+    // Nor do the app's own windows.
+    expect(await askForMedia(await pageFor(app, "capture.html"))).toEqual(nothing);
+    expect((await recorded(app)).dialogs).toEqual([]);
+});
+
 test("permissions that are not listed are refused", async () => {
     const result = await genos.evaluate(async () => {
         const name = async (run: () => Promise<unknown>) => {
@@ -139,9 +232,6 @@ test("permissions that are not listed are refused", async () => {
             }
         };
         return {
-            microphone: await name(() => navigator.mediaDevices.getUserMedia({ audio: true })),
-            camera: await name(() => navigator.mediaDevices.getUserMedia({ video: true })),
-            screen: await name(() => navigator.mediaDevices.getDisplayMedia()),
             location: await new Promise<number>((resolve) =>
                 navigator.geolocation.getCurrentPosition(
                     () => resolve(0),
@@ -155,14 +245,11 @@ test("permissions that are not listed are refused", async () => {
         };
     });
     expect(result).toMatchObject({
-        microphone: "NotAllowedError",
         location: 1,
         clipboardRead: "NotAllowedError",
         notifications: "granted",
         copy: "allowed",
     });
-    expect(result.camera).not.toBe("allowed");
-    expect(result.screen).not.toBe("allowed");
 
     // The same request from an embedded page of another site.
     const embedded = genos.frames().find((frame) => frame.url() === `${site.otherSite}/embed`)!;

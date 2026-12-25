@@ -28,7 +28,15 @@ const config: ForgeConfig = {
         protocols: [{ name: "Genos", schemes: ["dev.genosai.desktop"] }],
         // macOS marks each file the app writes as "from the internet", as a browser's downloads are,
         // and asks before it opens a program among them. Chromium leaves this to the app.
-        extendInfo: { LSFileQuarantineEnabled: true },
+        extendInfo: {
+            LSFileQuarantineEnabled: true,
+            // Shown by macOS when a huddle first asks. The build is not signed with the hardened
+            // runtime, so it needs no entitlements for these.
+            NSMicrophoneUsageDescription:
+                "Genos uses the microphone so that the others in a huddle can hear you.",
+            NSCameraUsageDescription:
+                "Genos uses the camera so that the others in a huddle can see you, when you turn it on.",
+        },
         asar: true,
         ignore: (path: string) => path !== "" && !SHIPPED.test(path),
     },
