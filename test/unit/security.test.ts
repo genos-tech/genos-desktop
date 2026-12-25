@@ -9,6 +9,7 @@ import {
     isProviderSignInUrl,
     isSafeExternalUrl,
     isSignOut,
+    sessionOwner,
     isTrustedSender,
     PRODUCTION_API_ORIGIN,
     PRODUCTION_ORIGIN,
@@ -185,6 +186,27 @@ describe("an address that only reports the Genos origin", () => {
         const blob = "blob:https://genosai.dev/6b1c0c1e-9d7a-4f3e-9a55-0d8f3c2b1a00";
         expect(isGenosUrl(blob, PRODUCTION_ORIGIN)).toBe(false);
         expect(classifyNavigation(blob, PRODUCTION_ORIGIN)).toBe("blocked");
+    });
+});
+
+describe("whose session a cookie holds", () => {
+    const value = (claims: unknown) =>
+        `e30.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.x`;
+    const cookie = { name: "refresh", domain: "api.genosai.dev", value: value({ user_id: "a-1" }) };
+    const owner = (part: Partial<typeof cookie>) =>
+        sessionOwner({ ...cookie, ...part }, PRODUCTION_API_ORIGIN);
+
+    it("is read from the session cookie of the API", () => {
+        expect(owner({})).toBe("a-1");
+        expect(owner({ domain: ".api.genosai.dev" })).toBe("a-1");
+    });
+
+    it("is nobody's for any other cookie, or one that cannot be read", () => {
+        expect(owner({ name: "known_browser" })).toBeNull();
+        expect(owner({ domain: "example.com" })).toBeNull();
+        for (const other of ["", "x", "a.b.c", value(null), value({}), value({ user_id: 5 })]) {
+            expect(owner({ value: other })).toBeNull();
+        }
     });
 });
 
