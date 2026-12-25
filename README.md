@@ -19,6 +19,9 @@ ships. On top of that:
 - Closing the window keeps the app running. **Quit Genos** (menu bar icon or Cmd+Q) ends it.
 - **Google and GitHub** (signing in, and connecting an account) happen in your normal browser.
 - Links to anywhere else open in your normal browser.
+- A Genos link opened in the app (`dev.genosai.desktop:/open?path=...`, which a browser you have
+  linked to the app uses for links clicked in other programs) opens in the page that is already
+  there, so what you have typed and not sent stays.
 
 ![Quick capture](docs/screenshots/capture-light.png)
 
@@ -123,6 +126,10 @@ Genos page that is already signed in, and that page saves them the way it saves 
 The page does this through the function `window.genosDesktop.onCapture`, which only the app
 provides. Signed out, quick capture says so and keeps the text.
 
+A link from outside works the same way: the page says how to open a path (`onOpen`), and the app
+sends it only a path its link parser accepted. When the page cannot (signed out, still loading,
+no network, older than `onOpen`), the app loads the address instead.
+
 The unsaved text is in `quick-capture-draft.json` in the app's data folder
 (`~/Library/Application Support/Genos`), readable by your user only.
 
@@ -132,8 +139,8 @@ The tests are in `test/`.
 
 - Every window: context isolation on, sandbox on, Node integration off. No remote module and no
   `eval`; the app runs no script of its own in the page.
-- The page gets six functions: `onCapture` (quick capture), `onSignIn` (finish a browser
-  sign-in), `connectAccount` (start "Connect Google" or "Connect GitHub"), `setUnread` (the number
+- The page gets seven functions: `onCapture` (quick capture), `onOpen` (open a path of the
+  workspace), `onSignIn` (finish a browser sign-in), `connectAccount` (start "Connect Google" or "Connect GitHub"), `setUnread` (the number
   on the Dock icon), `notify` (a notification) and `showWindow` (bring the window forward). Each
   message is checked in the main process: it must come from the top frame of a window the app made,
   at the exact address, with valid arguments. Frames inside the page get nothing.

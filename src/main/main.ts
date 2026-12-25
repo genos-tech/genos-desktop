@@ -81,12 +81,15 @@ import {
     parseCount,
     parseNotification,
     parseSignInAnswer,
+    type PageResult,
     type SignInAnswer,
 } from "./validate.js";
 
 const SITE_PARTITION = "persist:genos";
 const LOCAL_PARTITION = "genos-local";
 const REVEAL_AFTER_MS = 4000;
+/** A page that has not opened a link by then gets its address loaded instead. */
+const OPEN_TIMEOUT_MS = 3000;
 /** What the no-network page asks for; the address to go back to is kept here, not in the page. */
 const RETRY_URL = localUrl("retry");
 const CHECK_UPDATE_URL = localUrl("check-update");
@@ -110,6 +113,7 @@ const start = (): void => {
     let tray: Tray | null = null;
     let pageReady = false;
     let signInReady = false;
+    let openReady = false;
     let quitting = false;
     let notifications = store.settings().notifications;
     // Started by the computer at login: the app waits in the menu bar, its page loaded.
@@ -222,6 +226,24 @@ const start = (): void => {
     /** A link that started the app, kept until its window can show it. */
     let firstPage: string | null = null;
 
+    const openRequests = createPageRequests<{ path: string }, PageResult>({
+        send: (request) => {
+            const contents = siteWindow?.webContents;
+            if (!contents || !openReady || !isGenosUrl(contents.getURL(), origin)) return false;
+            contents.send(Channel.siteOpenAsk, request);
+            return true;
+        },
+    });
+
+    /**
+     * The running page opens it, so nothing is loaded again and unsent text stays. A page that
+     * cannot (not signed in, not loaded, older than this, no network) gets the address loaded.
+     */
+    const showPath = async (path: string) => {
+        const answer = await openRequests.ask({ path }, OPEN_TIMEOUT_MS);
+        if (!answer?.ok) loadSite(siteWindow, `${origin}${path}`);
+    };
+
     const openPage = (path: string) => {
         if (update.outdated) return showSite();
         if (!app.isReady()) {
@@ -232,7 +254,7 @@ const start = (): void => {
         if (wasClosed) firstPage = path;
         showSite();
         // A window that was closed loads the page as it is made.
-        if (!wasClosed) loadSite(siteWindow, `${origin}${path}`);
+        if (!wasClosed) void showPath(path);
     };
 
     /** An address of the app's own scheme, from the computer. */
@@ -312,6 +334,8 @@ const start = (): void => {
             capture.pageLost();
             signInReady = false;
             signInPage.lost();
+            openReady = false;
+            openRequests.lost();
             // The new page puts its own number there.
             app.setBadgeCount(0);
         };
@@ -726,6 +750,14 @@ const start = (): void => {
         ipcMain.on(Channel.siteResult, (event, value: unknown) => {
             const result = fromSite(event) ? parsePageResult(value) : null;
             if (result) capture.receive(result);
+        });
+
+        ipcMain.on(Channel.siteOpenReady, (event, ready: unknown) => {
+            if (fromSite(event) && typeof ready === "boolean") openReady = ready;
+        });
+        ipcMain.on(Channel.siteOpenAnswer, (event, value: unknown) => {
+            const answer = fromSite(event) ? parsePageResult(value) : null;
+            if (answer) openRequests.receive(answer);
         });
 
         ipcMain.on(Channel.siteSignInReady, (event, ready: unknown) => {
