@@ -255,3 +255,18 @@ test("quick capture still saves after links that leave the app", async () => {
     await expect(capture.locator("#status")).toHaveText("✓ Saved to your to-dos");
     expect(await captures()).toEqual([{ kind: "todo", text: "Still works" }]);
 });
+
+test("quick capture asked for as its page finishes loading still opens", async () => {
+    await start();
+    await pageFor(app, "capture.html");
+    // The one instant where the page has loaded and the window still counts as loading.
+    await app.evaluate(({ BrowserWindow }) => {
+        const { webContents } = BrowserWindow.getAllWindows().find((window) =>
+            window.webContents.getURL().includes("capture.html")
+        )!;
+        const test = (globalThis as unknown as { genosTest: { openCapture(): void } }).genosTest;
+        webContents.once("did-finish-load", () => test.openCapture());
+        webContents.reload();
+    });
+    await expect.poll(() => isShown(app, "capture.html")).toBe(true);
+});
