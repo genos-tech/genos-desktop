@@ -2,12 +2,47 @@
  * The bridge for the Genos page: a few functions, each for one job. They exist only in the top
  * frame of the exact Genos address; the main process checks the sender of every message again.
  */
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, webFrame } from "electron";
 
 import { Channel } from "../shared/protocol.js";
+import {
+    WINDOW_STRIP_HEIGHT,
+    WINDOW_STRIP_HEIGHT_NAME,
+    WINDOW_STRIP_MARK,
+    WINDOW_STRIP_SWITCH,
+} from "../shared/windowStrip.js";
 
 const PREFIX = "--genos-origin=";
 const origin = process.argv.find((arg) => arg.startsWith(PREFIX))?.slice(PREFIX.length);
+
+// The strip with the window buttons: a mark on <html> that the page's style sheet draws it by. It
+// is there before the first paint, on every page of this window, the app's own included.
+if (process.argv.includes(WINDOW_STRIP_SWITCH) && window.top === window) {
+    let hasStrip = true;
+    const mark = () => {
+        const html = document.documentElement;
+        if (!html) return;
+        html.toggleAttribute(WINDOW_STRIP_MARK, hasStrip);
+        // The buttons keep their size and place when the page is zoomed, so the strip does too.
+        const height = `${WINDOW_STRIP_HEIGHT / webFrame.getZoomFactor()}px`;
+        if (hasStrip) html.style.setProperty(WINDOW_STRIP_HEIGHT_NAME, height);
+        else html.style.removeProperty(WINDOW_STRIP_HEIGHT_NAME);
+    };
+    const change = (next: unknown) => {
+        hasStrip = next === true;
+        mark();
+    };
+    mark();
+    // This runs before the page's own <html> has been read.
+    const arrival = new MutationObserver(mark);
+    arrival.observe(document, { childList: true });
+    document.addEventListener("DOMContentLoaded", () => arrival.disconnect(), { once: true });
+    // A zoom changes the size of the page.
+    window.addEventListener("resize", mark);
+    ipcRenderer.on(Channel.windowStrip, (_event, next: unknown) => change(next));
+    // A page that opens while the window is in full screen.
+    ipcRenderer.invoke(Channel.windowStripAsk).then(change, () => undefined);
+}
 
 type Request = { id: string; kind: string; text: string };
 type Answer = { ok: boolean; reason?: string };
