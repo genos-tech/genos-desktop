@@ -42,6 +42,19 @@ export const resolveApiOrigin = (
     return siteOrigin === PRODUCTION_ORIGIN || isPackaged ? PRODUCTION_API_ORIGIN : siteOrigin;
 };
 
+/**
+ * Whether a change of the cookies is the person's sign-out: the API takes its session cookie back.
+ * A renewal replaces it, which has another cause.
+ */
+export const isSignOut = (
+    change: { cookie: { name: string; domain?: string }; cause: string; removed: boolean },
+    apiOrigin: string
+): boolean =>
+    change.removed &&
+    change.cookie.name === "refresh" &&
+    (change.cookie.domain ?? "").replace(/^\./, "") === new URL(apiOrigin).hostname &&
+    (change.cause === "expired-overwrite" || change.cause === "explicit");
+
 /** Exact scheme, host and port; no user name or password in the address. */
 export const isGenosUrl = (url: string, origin: string): boolean => {
     const parsed = parse(url);
