@@ -39,6 +39,15 @@ CI keeps the built app as a workflow artifact for 14 days.
 4. macOS may ask to let Genos use its "Genos Safe Storage" key in the keychain. That key encrypts
    the saved sign-in. A new build may ask again.
 
+## Huddles
+
+Calls in the app work as in the browser. macOS asks before the app may use the microphone or the
+camera, and before it may record the screen.
+
+- **Screen share:** the app asks every time before the screen is captured. On macOS 15 and later
+  macOS's own picker then chooses a window or a screen; elsewhere a whole screen is shared.
+- Closing the window does not end a call: the app keeps running. Leave the huddle, or quit Genos.
+
 ## Windows and Linux
 
 The same app, with these differences:
@@ -77,7 +86,6 @@ Neither updates itself. `assets/icon.ico` is made from `assets/logo.png`.
   not heard either. If Genos also notifies in your browser on the same computer, open **Settings >
   Notifications** there and choose **Use the app**: the browser then stays quiet while the app runs.
 - **Choosing the sound** is on a Mac only, and has not been tried on one yet.
-- **Calls and the microphone.** Refused.
 - **Updates.** Download the newer build and replace the app. An app older than Genos still takes
   says **Update Genos** and waits for the newer build.
 - The app's own windows and menus are in English only. The Genos site keeps your language.
@@ -179,9 +187,10 @@ The tests are in `test/`.
   the app is read, never loaded.
 - Only the exact Genos address opens in the window. Everything else opens in the normal browser,
   and only `http`, `https` and `mailto` links. No page can open a window inside the app.
-- Every permission is refused except three: **notifications** (the site asks for them),
-  **writing to the clipboard** (copy buttons) and **full screen** (images and video). Reading the
-  clipboard, camera, microphone, location, devices and the rest are refused.
+- Every permission is refused except these, and only for the Genos page itself, never a frame in it
+  or another site: **notifications**, **writing to the clipboard** (copy buttons), **full screen**
+  (images and video), and for huddles the **microphone, camera** and **screen share**. Reading the
+  clipboard, location, devices and the rest are refused.
 - The app's own pages are served from `genos-app://app` with a fixed file list and a strict
   content security policy.
 - Electron fuses in the packaged app: no `RunAsNode`, no `NODE_OPTIONS`, no inspector switches,

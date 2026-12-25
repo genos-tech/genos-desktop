@@ -87,6 +87,10 @@ jobs:
                   grep -F '"dev.genosai.desktop"'
             - name: Check that downloaded files are marked as such
               run: test "$(plutil -extract LSFileQuarantineEnabled raw "$APP/Contents/Info.plist")" = true
+            - name: Check that macOS is told why the microphone and camera are asked for
+              run: |
+                  plutil -extract NSMicrophoneUsageDescription raw "$APP/Contents/Info.plist" | grep huddle
+                  plutil -extract NSCameraUsageDescription raw "$APP/Contents/Info.plist" | grep huddle
             - name: Check the fuses
               run: npx @electron/fuses read --app "$APP"
             - name: Check that the sounds are where macOS looks for them

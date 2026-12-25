@@ -4,6 +4,7 @@ import { basename, join } from "node:path";
 import {
     app,
     BrowserWindow,
+    desktopCapturer,
     dialog,
     globalShortcut,
     ipcMain,
@@ -80,6 +81,7 @@ import {
     resolveOrigin,
 } from "./security.js";
 import { retryFailedLoads } from "./retryLoad.js";
+import { createScreenShare } from "./screenShare.js";
 import { createShortcut } from "./shortcut.js";
 import { createSignInController, type Notice, type SignInQuestion } from "./signInController.js";
 import { createSounds } from "./sounds.js";
@@ -911,19 +913,41 @@ const start = (): void => {
             (request.permission !== "notifications" || notifications) &&
             isAllowedPermission(request, at);
 
-        site.setPermissionRequestHandler((contents, permission, callback, details) => {
-            callback(
-                allowed(
-                    {
-                        permission,
-                        requester: details.requestingUrl,
-                        isMainFrame: details.isMainFrame,
-                        fromSiteWindow: fromSiteWindow(contents),
-                    },
-                    origin
-                )
-            );
+        // macOS 15 and later has a picker of its own.
+        const systemPicker = isMac && Number.parseInt(process.getSystemVersion(), 10) >= 15;
+        const screenShare = createScreenShare({
+            origin,
+            systemPicker,
+            siteFrame: () => siteWindow?.webContents.mainFrame ?? null,
+            screens: () =>
+                desktopCapturer.getSources({
+                    types: ["screen"],
+                    thumbnailSize: { width: 0, height: 0 },
+                }),
+            choose: async (question) => {
+                if (!siteWindow) return question.cancelId;
+                showSite();
+                return (await dialog.showMessageBox(siteWindow, question)).response;
+            },
         });
+        site.setPermissionRequestHandler((contents, permission, callback, details) => {
+            const granted = allowed(
+                {
+                    permission,
+                    requester: details.requestingUrl,
+                    isMainFrame: details.isMainFrame,
+                    fromSiteWindow: fromSiteWindow(contents),
+                },
+                origin
+            );
+            // The screen only after the person says so, however the page asked.
+            if (granted && permission === "display-capture") {
+                const types = "mediaTypes" in details ? details.mediaTypes : undefined;
+                return void screenShare.permit(types).then(callback);
+            }
+            callback(granted);
+        });
+        site.setDisplayMediaRequestHandler(screenShare.give, { useSystemPicker: systemPicker });
         site.setPermissionCheckHandler((contents, permission, requestingOrigin, details) =>
             allowed(
                 {
