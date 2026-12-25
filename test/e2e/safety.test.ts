@@ -84,6 +84,8 @@ test("the Genos page gets a few functions, and no frame or other page gets any",
                 .loadURL(url),
         `${site.otherSite}/landing`
     );
+    // The test tool hears of the new page a moment after the app has loaded it.
+    await genos.waitForURL(`${site.otherSite}/landing`);
     expect(await genos.evaluate(() => "genosDesktop" in window)).toBe(false);
 });
 

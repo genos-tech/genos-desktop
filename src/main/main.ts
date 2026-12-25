@@ -523,7 +523,9 @@ const start = (): void => {
             window.show();
             window.focus();
         };
-        if (window.webContents.isLoading()) window.webContents.once("did-finish-load", present);
+        // "Stop loading", not "finish load": between the two the window still counts as loading,
+        // and an event that has already fired would leave it never shown.
+        if (window.webContents.isLoading()) window.webContents.once("did-stop-loading", present);
         else present();
     };
 
