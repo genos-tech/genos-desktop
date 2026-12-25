@@ -1,6 +1,11 @@
 /** Electron accelerator strings: what a person may choose as the quick capture keys. */
 
-export const DEFAULT_SHORTCUT = "CommandOrControl+Alt+G";
+/** Windows reads Ctrl+Alt as AltGr, which types a character on some keyboards: Shift is added. */
+export const defaultShortcut = (platform: string | undefined): string =>
+    platform === "win32" ? "Control+Shift+Alt+G" : "CommandOrControl+Alt+G";
+
+// The app's own pages use this file too, and have no `process`.
+export const DEFAULT_SHORTCUT = defaultShortcut(globalThis.process?.platform);
 
 const MODIFIERS = ["CommandOrControl", "Command", "Control", "Super", "Alt", "Shift"] as const;
 /** At least one of these, so that plain typing is never taken over. */

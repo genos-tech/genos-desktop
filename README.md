@@ -48,8 +48,9 @@ The same app, with these differences:
   Windows; on Linux it may open the menu instead, depending on the desktop.
   Stock GNOME shows such icons only with the AppIndicator extension (Ubuntu has it on); without an
   icon, starting Genos again brings the window back.
-- The quick capture keys are **Ctrl+Alt+G**. On Linux with Wayland the system asks the first time
-  whether the app may have them.
+- The quick capture keys are **Ctrl+Shift+Alt+G** on Windows (Windows reads Ctrl+Alt as AltGr,
+  which types a character on some keyboards) and **Ctrl+Alt+G** on Linux. On Linux with Wayland the
+  system asks the first time whether the app may have them.
 - **Start Genos when you log in** is on Windows only.
 - No unread number on the icon on Windows (some Linux docks show one), and no choice of the
   notification sound.

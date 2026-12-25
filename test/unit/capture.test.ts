@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Draft } from "../../src/shared/protocol.js";
 import { createCapture, type CaptureRequest } from "../../src/main/capture.js";
+import { DEFAULT_SHORTCUT } from "../../src/shared/accelerator.js";
 import { createStore } from "../../src/main/store.js";
 import { parseDraft, parsePageResult } from "../../src/main/validate.js";
 import { MAX_CAPTURE_LENGTH } from "../../src/shared/protocol.js";
@@ -173,7 +174,7 @@ describe("files on disk", () => {
         writeFileSync(join(directory, "quick-capture-draft.json"), '{"kind":"x"}');
         const store = createStore(directory);
         expect(store.settings()).toEqual({
-            shortcut: "CommandOrControl+Alt+G",
+            shortcut: DEFAULT_SHORTCUT,
             notifications: true,
             sound: "system",
             ownSoundName: null,

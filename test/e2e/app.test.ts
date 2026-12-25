@@ -139,11 +139,14 @@ test("closing the window leaves the app running, and quit ends it", async () => 
     await closed;
 });
 
+// As the app writes them: Windows has its own.
+const defaultKeys = process.platform === "win32" ? "Ctrl+Shift+Alt+G" : "Ctrl+Alt+G";
+
 test("the shortcut can be changed, and says when the keys are taken", async () => {
     await start();
     await call(app, "openSettings");
     const settings = await pageFor(app, "settings.html");
-    await expect(settings.locator("#keys")).toHaveText("Ctrl+Alt+G");
+    await expect(settings.locator("#keys")).toHaveText(defaultKeys);
 
     await settings.click("#change");
     await settings.keyboard.press("Control+Alt+J");
@@ -160,7 +163,7 @@ test("the shortcut can be changed, and says when the keys are taken", async () =
     await expect(settings.locator("#keys")).toHaveText("Ctrl+Alt+J");
 
     await settings.click("#reset");
-    await expect(settings.locator("#keys")).toHaveText("Ctrl+Alt+G");
+    await expect(settings.locator("#keys")).toHaveText(defaultKeys);
 });
 
 test("the keys open quick capture from outside the app", async () => {
@@ -172,8 +175,8 @@ test("the keys open quick capture from outside the app", async () => {
         BrowserWindow.getAllWindows().forEach((window) => window.hide())
     );
     if (onWindows) {
-        // Ctrl+Alt+G, typed by the system's own scripting host.
-        const keys = "(New-Object -ComObject WScript.Shell).SendKeys('^%g')";
+        // Ctrl+Shift+Alt+G, typed by the system's own scripting host.
+        const keys = "(New-Object -ComObject WScript.Shell).SendKeys('^+%g')";
         execFileSync("powershell", ["-NoProfile", "-Command", keys]);
     } else {
         execFileSync("xdotool", ["key", "ctrl+alt+g"]);

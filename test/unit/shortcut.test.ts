@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { createShortcut } from "../../src/main/shortcut.js";
 import {
+    DEFAULT_SHORTCUT,
     acceleratorFromKeyPress,
+    defaultShortcut,
     describeAccelerator,
     isValidAccelerator,
 } from "../../src/shared/accelerator.js";
@@ -68,7 +70,7 @@ describe("the shortcut", () => {
     it("refuses what is not a shortcut", () => {
         const { api } = system();
         const shortcut = createShortcut(api, "nonsense", () => {});
-        expect(shortcut.current).toBe("CommandOrControl+Alt+G");
+        expect(shortcut.current).toBe(DEFAULT_SHORTCUT);
         expect(shortcut.change("G")).toBe("invalid");
         expect(shortcut.change("Shift+G")).toBe("invalid");
     });
@@ -112,6 +114,13 @@ describe("keys", () => {
         expect(
             acceleratorFromKeyPress({ ...press, metaKey: false, altKey: false }, true)
         ).toBeNull();
+    });
+
+    it("start as Ctrl+Shift+Alt+G on Windows, and as before elsewhere", () => {
+        expect(describeAccelerator(defaultShortcut("win32"), false)).toBe("Ctrl+Shift+Alt+G");
+        expect(describeAccelerator(defaultShortcut("linux"), false)).toBe("Ctrl+Alt+G");
+        expect(describeAccelerator(defaultShortcut("darwin"), true)).toBe("⌘ ⌥ G");
+        expect(isValidAccelerator(defaultShortcut("win32"))).toBe(true);
     });
 
     it("are written as a person knows them", () => {
