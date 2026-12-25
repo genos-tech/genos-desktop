@@ -20,7 +20,8 @@ export const squirrelEvent = (argv: readonly string[]): SquirrelEvent | null => 
 };
 
 /** The installer's own program, one folder above the folder of this version of the app. */
-export const squirrelUpdater = (execPath: string): string => join(execPath, "..", "..", "Update.exe");
+export const squirrelUpdater = (execPath: string): string =>
+    join(execPath, "..", "..", "Update.exe");
 
 /** What the installer is told to do with the Start menu and desktop shortcuts, if anything. */
 export const squirrelShortcutArgs = (event: SquirrelEvent, execName: string): string[] | null => {

@@ -565,6 +565,7 @@ const start = (): void => {
                 ...(sound ? { sound } : {}),
                 ...(icon ? { icon: nativeImage.createFromDataURL(icon) } : {}),
             });
+            notification.on("show", () => log("notification-shown"));
             notification.on("failed", () => log("notification-failed"));
             return notification;
         },
@@ -675,9 +676,7 @@ const start = (): void => {
     const loginArgs = (): [Electron.LoginItemSettingsOptions] | [] =>
         process.platform === "win32" ? [loginItem(process.execPath, installedOnWindows())] : [];
     const startAtLogin = () =>
-        process.platform === "linux"
-            ? null
-            : app.getLoginItemSettings(...loginArgs()).openAtLogin;
+        process.platform === "linux" ? null : app.getLoginItemSettings(...loginArgs()).openAtLogin;
 
     const appSettings = (): AppSettings => ({
         ...shortcutState(),

@@ -3,7 +3,8 @@
 The desktop app for [Genos](https://genosai.dev), built with Electron. Mac first; Windows and
 Linux later.
 
-In development. There is no release yet and no download page.
+In development. There is no release yet and no download page. CI also builds it for Windows and
+Linux; see [Windows and Linux](#windows-and-linux).
 
 The window shows the live Genos site, so the app has every feature the site has, the day it
 ships. On top of that:
@@ -37,6 +38,30 @@ CI keeps the built app as a workflow artifact for 14 days.
    **Open Anyway** next to Genos, and confirm.
 4. macOS may ask to let Genos use its "Genos Safe Storage" key in the keychain. That key encrypts
    the saved sign-in. A new build may ask again.
+
+## Windows and Linux
+
+The same app, with these differences:
+
+- The window keeps the system's own title bar and shows the app's menu under it.
+- The icon sits by the clock (the notification area, or the panel on Linux). A click opens Genos.
+  Stock GNOME shows such icons only with the AppIndicator extension (Ubuntu has it on); without an
+  icon, starting Genos again brings the window back.
+- The quick capture keys are **Ctrl+Alt+G**. On Linux with Wayland the system asks the first time
+  whether the app may have them.
+- **Start Genos when you log in** is on Windows only.
+- No number on the taskbar icon for unread messages, and no choice of the notification sound.
+
+Each CI run keeps the builds for 14 days:
+
+- **Windows:** `Genos-Setup.exe` installs for the signed-in user, no administrator needed. It is
+  not signed, so Windows warns: **More info > Run anyway**. The zip next to it runs without
+  installing, but Windows shows notifications only for an installed app.
+- **Linux (Debian, Ubuntu):** `sudo apt install ./dev.genosai.desktop_<version>_amd64.deb`. The
+  package is named after the app's id, which Linux asks for before it gives an app a system-wide
+  shortcut.
+
+Neither updates itself. `assets/icon.ico` is made from `assets/logo.png`.
 
 ## What does not work yet
 
@@ -131,7 +156,8 @@ sends it only a path its link parser accepted. When the page cannot (signed out,
 no network, older than `onOpen`), the app loads the address instead.
 
 The unsaved text is in `quick-capture-draft.json` in the app's data folder
-(`~/Library/Application Support/Genos`), readable by your user only.
+(`~/Library/Application Support/Genos` on a Mac, `%APPDATA%\Genos` on Windows, `~/.config/Genos`
+on Linux), readable by your user only.
 
 ## Safety rules
 
@@ -196,7 +222,7 @@ GitHub, against a local Genos with stand-in providers.
 
 [Electron Forge](https://www.electronforge.io) (`npm run make`): it is the packaging tool that
 Electron's own documentation recommends, it sets the fuses through an official plugin, and it has
-makers for Windows and Linux for later. The app ships no third-party runtime packages. Versions are
+makers for Windows (Squirrel installer, zip) and Linux (deb). The app ships no third-party runtime packages. Versions are
 pinned exactly, with a lockfile.
 
 On a Mac the build is signed ad-hoc (Apple Silicon needs at least that to start an app). Signing
