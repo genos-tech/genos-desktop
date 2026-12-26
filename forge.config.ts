@@ -48,6 +48,10 @@ const config: ForgeConfig = {
             name: "Genos",
             setupExe: "Genos-Setup.exe",
             setupIcon: "assets/icon.ico",
+            // The icon of the entry in Windows' list of installed apps, fetched at install time.
+            // Without it that entry shows Electron's own logo.
+            iconUrl:
+                "https://raw.githubusercontent.com/genos-tech/genos-desktop/main/assets/icon.ico",
             authors: "Genos",
             noMsi: true,
         }),

@@ -83,7 +83,8 @@ Each CI run keeps the builds for 14 days:
   package is named after the app's id, which Linux asks for before it gives an app a system-wide
   shortcut.
 
-Neither updates itself. `assets/icon.ico` is made from `assets/logo.png`.
+Neither updates itself. `assets/icon.ico` is made from `assets/logo.png`: the mark alone,
+filling its square. `assets/icon.png` has the Mac's margin and is the source of `icon.icns` only.
 
 ## What does not work yet
 
