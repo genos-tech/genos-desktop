@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import {
     app,
@@ -43,6 +44,8 @@ import {
 } from "../shared/sound.js";
 import { createAppSignIn } from "./appSignIn.js";
 import { createAutoUpdate, feedUrl, isAllowedFeed, type AutoUpdate } from "./autoUpdate.js";
+import { autostartFile, createAutostart } from "./autostart.js";
+import { countBadge, withDot, type Bitmap } from "./badge.js";
 import { createCapture } from "./capture.js";
 import { addContextMenu } from "./contextMenu.js";
 import {
@@ -431,6 +434,8 @@ const start = (): void => {
             }
         });
         window.on("closed", () => (siteWindow = null));
+        // Windows drops the mark of a taskbar button that goes away with a closed window.
+        window.on("show", () => markUnread());
 
         const pageGone = () => {
             pageReady = false;
@@ -442,7 +447,7 @@ const start = (): void => {
             // The page that asked to share the screen is gone, and its question with it.
             screenPicker.answer(null);
             // The new page puts its own number there.
-            app.setBadgeCount(0);
+            showUnread(0);
         };
         // Only when a new page really arrives: a link that the app stops starts a navigation
         // too, and leaves the signed-in page where it was.
@@ -764,12 +769,20 @@ const start = (): void => {
         return { ...shortcutState(), error: outcome === "ok" ? undefined : outcome };
     };
 
-    // macOS and Windows keep the list of programs that start at login; Linux has none to ask.
+    // macOS and Windows keep the list of programs that start at login; on Linux it is a file in
+    // the person's autostart folder. A packaged app is its own program.
+    const autostart = createAutostart(
+        autostartFile(process.env, homedir()),
+        process.execPath,
+        app.isPackaged ? [HIDDEN_SWITCH] : [app.getAppPath(), HIDDEN_SWITCH]
+    );
     // Windows finds the item again only when it is asked for by the same command.
     const loginArgs = (): [Electron.LoginItemSettingsOptions] | [] =>
         process.platform === "win32" ? [loginItem(process.execPath, installedOnWindows())] : [];
     const startAtLogin = () =>
-        process.platform === "linux" ? null : app.getLoginItemSettings(...loginArgs()).openAtLogin;
+        process.platform === "linux"
+            ? autostart.enabled()
+            : app.getLoginItemSettings(...loginArgs()).openAtLogin;
 
     const appSettings = (): AppSettings => ({
         ...shortcutState(),
@@ -864,12 +877,53 @@ const start = (): void => {
               : "logo.png";
         let icon = nativeImage.createFromPath(fromApp("assets", picture));
         if (isMac) icon.setTemplateImage(true);
-        else if (process.platform === "linux") icon = icon.resize({ width: 32, height: 32 });
+        else icon = icon.resize({ width: 32, height: 32 });
+        trayPicture = icon;
         tray = new Tray(icon);
         tray.setToolTip("Genos");
         // A click opens the menu on a Mac; on Windows and Linux it is expected to open the app.
         if (!isMac) tray.on("click", showSite);
         refreshTray();
+        markUnread();
+    };
+
+    // ---------------------------------------------------------------- unread
+
+    let unread = 0;
+    let trayPicture: Electron.NativeImage | null = null;
+    /** True while the tray shows the dot, so that the pictures are only changed when needed. */
+    let trayMarked = false;
+
+    const toImage = ({ width, height, data }: Bitmap, scaleFactor = 1) =>
+        nativeImage.createFromBitmap(data, { width, height, scaleFactor });
+
+    /**
+     * Windows and Linux show no number on the app's icon by themselves (a Mac does, in the Dock;
+     * some Linux docks do). The icon by the clock gets a dot, and on Windows the taskbar button
+     * gets the number.
+     */
+    const markUnread = () => {
+        if (process.platform === "darwin") return;
+        const words = unread ? `${unread} unread` : "";
+        if (process.platform === "win32" && siteWindow) {
+            siteWindow.setOverlayIcon(unread ? toImage(countBadge(unread), 2) : null, words);
+        }
+        if (!tray || !trayPicture) return;
+        tray.setToolTip(unread ? `Genos: ${words}` : "Genos");
+        if (trayMarked === unread > 0) return;
+        trayMarked = unread > 0;
+        const { width, height } = trayPicture.getSize();
+        tray.setImage(
+            trayMarked
+                ? toImage(withDot({ width, height, data: trayPicture.toBitmap() }))
+                : trayPicture
+        );
+    };
+
+    const showUnread = (count: number) => {
+        unread = count;
+        app.setBadgeCount(count);
+        markUnread();
     };
 
     // ---------------------------------------------------------------- messages from windows
@@ -928,7 +982,7 @@ const start = (): void => {
         });
         ipcMain.on(Channel.siteUnread, (event, value: unknown) => {
             const count = fromSite(event) ? parseCount(value) : null;
-            if (count !== null) app.setBadgeCount(count);
+            if (count !== null) showUnread(count);
         });
         ipcMain.on(Channel.siteShow, (event) => {
             if (fromSite(event)) showSite();
@@ -984,8 +1038,9 @@ const start = (): void => {
             return appSettings();
         });
         handleLocal(Channel.settingsSetStartAtLogin, settingsOnly, (on) => {
-            if (typeof on === "boolean" && startAtLogin() !== null) {
-                app.setLoginItemSettings({ openAtLogin: on, ...loginArgs()[0] });
+            if (typeof on === "boolean") {
+                if (process.platform === "linux") autostart.set(on);
+                else app.setLoginItemSettings({ openAtLogin: on, ...loginArgs()[0] });
             }
             return appSettings();
         });
