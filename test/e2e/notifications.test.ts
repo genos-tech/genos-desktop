@@ -55,3 +55,68 @@ test("a hidden window can notify, be brought forward, and put a number on the Do
     await app.close();
     site.close();
 });
+
+test("on Windows and Linux an unread number marks the icon by the clock and the taskbar", async () => {
+    test.skip(process.platform === "darwin", "a Mac shows the number on the Dock");
+    const site = await startFakeSite();
+    const app = await launch(site.origin);
+    const page = await pageFor(app, "/workspace");
+    // What the app hands to the system, passed on to it and written down.
+    await app.evaluate(({ Tray, BrowserWindow }) => {
+        const seen = { tips: [] as string[], icons: 0, overlays: [] as [boolean, string][] };
+        Object.assign(globalThis, { seen });
+        const { setToolTip, setImage } = Tray.prototype;
+        Tray.prototype.setToolTip = function (tip) {
+            seen.tips.push(tip);
+            setToolTip.call(this, tip);
+        };
+        Tray.prototype.setImage = function (image) {
+            seen.icons++;
+            setImage.call(this, image);
+        };
+        const overlay = BrowserWindow.prototype.setOverlayIcon;
+        BrowserWindow.prototype.setOverlayIcon = function (image, words) {
+            seen.overlays.push([!!image && !image.isEmpty(), words]);
+            overlay?.call(this, image, words);
+        };
+    });
+    type Seen = { tips: string[]; icons: number; overlays: [boolean, string][] };
+    const seen = () => app.evaluate(() => (globalThis as unknown as { seen: Seen }).seen);
+    const setUnread = (count: number) =>
+        page.evaluate(
+            (value) =>
+                (window as unknown as { genosDesktop: Bridge }).genosDesktop.setUnread(value),
+            count
+        );
+
+    // Ubuntu shows no tooltip: the menu says it too.
+    const menu = () =>
+        app.evaluate(
+            () =>
+                (
+                    globalThis as unknown as { genosTest: { trayMenu(): { label?: string }[] } }
+                ).genosTest.trayMenu()[0]!.label
+        );
+    await setUnread(3);
+    await expect.poll(async () => (await seen()).tips).toEqual(["Genos: 3 unread"]);
+    expect(await menu()).toBe("Open Genos (3 unread)");
+    await setUnread(12);
+    await expect.poll(async () => (await seen()).tips.at(-1)).toBe("Genos: 12 unread");
+    // The dot was put there once, not again for the second number.
+    expect((await seen()).icons).toBe(1);
+    await setUnread(0);
+    await expect.poll(async () => (await seen()).tips.at(-1)).toBe("Genos");
+    expect((await seen()).icons).toBe(2);
+    expect((await seen()).overlays).toEqual(
+        process.platform === "win32"
+            ? [
+                  [true, "3 unread"],
+                  [true, "12 unread"],
+                  [false, ""],
+              ]
+            : []
+    );
+
+    await app.close();
+    site.close();
+});

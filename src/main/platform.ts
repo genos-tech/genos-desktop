@@ -4,7 +4,7 @@
  */
 import { join } from "node:path";
 
-/** Added to the command of the login item on Windows: the app then waits without its window. */
+/** Added to the command that starts the app at login, on Windows and Linux: it waits unseen. */
 export const HIDDEN_SWITCH = "--hidden";
 
 /** A link of the app's own scheme among the arguments the app was started with, or undefined. */

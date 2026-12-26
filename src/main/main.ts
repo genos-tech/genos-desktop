@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import {
     app,
@@ -43,6 +44,8 @@ import {
 } from "../shared/sound.js";
 import { createAppSignIn } from "./appSignIn.js";
 import { createAutoUpdate, feedUrl, isAllowedFeed, type AutoUpdate } from "./autoUpdate.js";
+import { autostartFile, createAutostart } from "./autostart.js";
+import { countBadge, withDot, type Bitmap } from "./badge.js";
 import { createCapture } from "./capture.js";
 import { addContextMenu } from "./contextMenu.js";
 import {
@@ -112,6 +115,8 @@ const RETRY_URL = localUrl("retry");
 const CHECK_UPDATE_URL = localUrl("check-update");
 const GET_UPDATE_URL = localUrl("get-update");
 const UPDATE_CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
+/** Long enough for Windows to have made the taskbar button of a window that just showed. */
+const TASKBAR_BUTTON_MS = 1000;
 
 const isMac = process.platform === "darwin";
 
@@ -431,6 +436,13 @@ const start = (): void => {
             }
         });
         window.on("closed", () => (siteWindow = null));
+        // A closed window loses its taskbar button, and Windows makes the new one a moment after
+        // the window shows: the number is put there now, and once more when the button is there.
+        window.on("show", () => {
+            if (!unread) return;
+            markTaskbar();
+            setTimeout(markTaskbar, TASKBAR_BUTTON_MS);
+        });
 
         const pageGone = () => {
             pageReady = false;
@@ -442,7 +454,7 @@ const start = (): void => {
             // The page that asked to share the screen is gone, and its question with it.
             screenPicker.answer(null);
             // The new page puts its own number there.
-            app.setBadgeCount(0);
+            showUnread(0);
         };
         // Only when a new page really arrives: a link that the app stops starts a navigation
         // too, and leaves the signed-in page where it was.
@@ -764,12 +776,20 @@ const start = (): void => {
         return { ...shortcutState(), error: outcome === "ok" ? undefined : outcome };
     };
 
-    // macOS and Windows keep the list of programs that start at login; Linux has none to ask.
+    // macOS and Windows keep the list of programs that start at login; on Linux it is a file in
+    // the person's autostart folder. A packaged app is its own program.
+    const autostart = createAutostart(
+        autostartFile(process.env, homedir()),
+        process.execPath,
+        app.isPackaged ? [HIDDEN_SWITCH] : [app.getAppPath(), HIDDEN_SWITCH]
+    );
     // Windows finds the item again only when it is asked for by the same command.
     const loginArgs = (): [Electron.LoginItemSettingsOptions] | [] =>
         process.platform === "win32" ? [loginItem(process.execPath, installedOnWindows())] : [];
     const startAtLogin = () =>
-        process.platform === "linux" ? null : app.getLoginItemSettings(...loginArgs()).openAtLogin;
+        process.platform === "linux"
+            ? autostart.enabled()
+            : app.getLoginItemSettings(...loginArgs()).openAtLogin;
 
     const appSettings = (): AppSettings => ({
         ...shortcutState(),
@@ -851,7 +871,10 @@ const start = (): void => {
     });
 
     const refreshTray = () => {
-        tray?.setContextMenu(Menu.buildFromTemplate(trayMenu(shortcut, actions, menuUpdate())));
+        const count = process.platform === "darwin" ? 0 : unread;
+        tray?.setContextMenu(
+            Menu.buildFromTemplate(trayMenu(shortcut, actions, menuUpdate(), count))
+        );
     };
 
     const createTray = () => {
@@ -865,11 +888,55 @@ const start = (): void => {
         let icon = nativeImage.createFromPath(fromApp("assets", picture));
         if (isMac) icon.setTemplateImage(true);
         else if (process.platform === "linux") icon = icon.resize({ width: 32, height: 32 });
+        trayPicture = icon;
         tray = new Tray(icon);
         tray.setToolTip("Genos");
         // A click opens the menu on a Mac; on Windows and Linux it is expected to open the app.
         if (!isMac) tray.on("click", showSite);
         refreshTray();
+    };
+
+    // ---------------------------------------------------------------- unread
+
+    let unread = 0;
+    let trayPicture: Electron.NativeImage | null = null;
+    /** True while the tray shows the dot, so that the pictures are only changed when needed. */
+    let trayMarked = false;
+
+    const toImage = ({ width, height, data }: Bitmap, scaleFactor = 1) =>
+        nativeImage.createFromBitmap(data, { width, height, scaleFactor });
+
+    /** The number on the taskbar button, which Windows has and nothing else here does. */
+    const markTaskbar = () => {
+        if (process.platform !== "win32" || !siteWindow) return;
+        const picture = unread ? toImage(countBadge(unread), 2) : null;
+        siteWindow.setOverlayIcon(picture, unread ? `${unread} unread` : "");
+    };
+
+    /**
+     * Windows and Linux show no number on the app's icon by themselves (a Mac does, in the Dock;
+     * some Linux docks do). The icon by the clock gets a dot, its menu and tooltip say how many
+     * (Ubuntu shows no tooltip), and on Windows the taskbar button gets the number.
+     */
+    const markUnread = () => {
+        if (process.platform === "darwin") return;
+        markTaskbar();
+        if (!tray || !trayPicture) return;
+        tray.setToolTip(unread ? `Genos: ${unread} unread` : "Genos");
+        refreshTray();
+        if (trayMarked === unread > 0) return;
+        trayMarked = unread > 0;
+        if (!trayMarked) return tray.setImage(trayPicture);
+        // The .ico of Windows has its own small pictures, so it is resized for the dot only.
+        const small = trayPicture.resize({ width: 32, height: 32 });
+        const { width, height } = small.getSize();
+        tray.setImage(toImage(withDot({ width, height, data: small.toBitmap() })));
+    };
+
+    const showUnread = (count: number) => {
+        unread = count;
+        app.setBadgeCount(count);
+        markUnread();
     };
 
     // ---------------------------------------------------------------- messages from windows
@@ -928,7 +995,7 @@ const start = (): void => {
         });
         ipcMain.on(Channel.siteUnread, (event, value: unknown) => {
             const count = fromSite(event) ? parseCount(value) : null;
-            if (count !== null) app.setBadgeCount(count);
+            if (count !== null) showUnread(count);
         });
         ipcMain.on(Channel.siteShow, (event) => {
             if (fromSite(event)) showSite();
@@ -984,8 +1051,9 @@ const start = (): void => {
             return appSettings();
         });
         handleLocal(Channel.settingsSetStartAtLogin, settingsOnly, (on) => {
-            if (typeof on === "boolean" && startAtLogin() !== null) {
-                app.setLoginItemSettings({ openAtLogin: on, ...loginArgs()[0] });
+            if (typeof on === "boolean") {
+                if (process.platform === "linux") autostart.set(on);
+                else app.setLoginItemSettings({ openAtLogin: on, ...loginArgs()[0] });
             }
             return appSettings();
         });
@@ -1233,7 +1301,7 @@ const start = (): void => {
                     openSettings,
                     showSite,
                     shortcutState,
-                    trayMenu: () => trayMenu(shortcut, actions),
+                    trayMenu: () => trayMenu(shortcut, actions, null, unread),
                 },
             });
         }

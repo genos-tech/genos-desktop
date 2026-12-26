@@ -70,9 +70,11 @@ The same app, with these differences:
 - The quick capture keys are **Ctrl+Shift+Alt+G** on Windows (Windows reads Ctrl+Alt as AltGr,
   which types a character on some keyboards) and **Ctrl+Alt+G** on Linux. On Linux with Wayland the
   system asks the first time whether the app may have them.
-- **Start Genos when you log in** is on Windows only.
-- No unread number on the icon on Windows (some Linux docks show one), and no choice of the
-  notification sound.
+- **Unread messages:** the icon by the clock gets a red dot, and its menu and tooltip say how
+  many. On Windows the taskbar button shows the number too; some Linux docks show one.
+- **Start Genos when you log in** writes `~/.config/autostart/dev.genosai.desktop.desktop` on
+  Linux. Uninstalling leaves that file; the desktop skips it once the app is gone.
+- No choice of the notification sound.
 
 Each CI run keeps the builds for 14 days:
 
@@ -83,7 +85,10 @@ Each CI run keeps the builds for 14 days:
   package is named after the app's id, which Linux asks for before it gives an app a system-wide
   shortcut.
 
-Neither updates itself. `assets/icon.ico` is made from `assets/logo.png`: the mark alone,
+Neither updates itself yet. For Linux the plan is an apt repository of our own, so that the
+system's updater brings new versions: `scripts/release/apt-repo.sh` makes a signed one from the
+`.deb` files, and CI checks that apt updates the installed app from it. It is not published, and
+there is no signing key for it yet. `assets/icon.ico` is made from `assets/logo.png`: the mark alone,
 filling its square. `assets/icon.png` has the Mac's margin and is the source of `icon.icns` only.
 
 ## What does not work yet

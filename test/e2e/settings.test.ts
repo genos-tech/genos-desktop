@@ -1,4 +1,6 @@
 /** The settings window: notifications off and on, and starting with the computer. */
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
 import { startFakeSite } from "./fakeSite.js";
@@ -98,6 +100,35 @@ test("on Windows, starting at login goes into the system's own list and comes ou
     await expect(box(settings)).toBeChecked();
     await box(settings).uncheck();
     await expect(box(settings)).not.toBeChecked();
+    await app.close();
+    site.close();
+});
+
+test("on Linux, starting at login is a file in the autostart folder", async () => {
+    test.skip(process.platform !== "linux", "Linux has no list of its own to ask");
+    const site = await startFakeSite();
+    const config = newDataDir();
+    const file = join(config, "autostart", "dev.genosai.desktop.desktop");
+    const open = async (app: Awaited<ReturnType<typeof launch>>) => {
+        await call(app, "openSettings");
+        const settings = await pageFor(app, "settings.html");
+        return { settings, box: settings.getByLabel("Start Genos when you log in") };
+    };
+    let app = await launch(site.origin, newDataDir(), { XDG_CONFIG_HOME: config });
+    const first = await open(app);
+    await expect(first.box).not.toBeChecked();
+    await first.box.check();
+    await expect(first.settings.getByRole("status")).toHaveText("✓ Saved");
+    // It starts this build unseen.
+    expect(readFileSync(file, "utf8")).toMatch(/^Exec="[^"]+" "[^"]+" "--hidden"$/m);
+    await app.close();
+
+    app = await launch(site.origin, newDataDir(), { XDG_CONFIG_HOME: config });
+    const { box } = await open(app);
+    await expect(box).toBeChecked();
+    await box.uncheck();
+    await expect(box).not.toBeChecked();
+    expect(existsSync(file)).toBe(false);
     await app.close();
     site.close();
 });
