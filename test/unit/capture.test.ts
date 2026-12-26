@@ -179,6 +179,7 @@ describe("files on disk", () => {
             notifications: true,
             sound: "system",
             ownSoundName: null,
+            askedToMove: false,
             bounds: undefined,
         });
         expect(store.draft()).toEqual({ kind: "todo", text: "" });

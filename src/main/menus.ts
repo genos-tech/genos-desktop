@@ -7,12 +7,24 @@ export type MenuActions = {
     back(): void;
     forward(): void;
     quit(): void;
+    checkForUpdates(): void;
+    restartToUpdate(): void;
 };
+
+/** Null in a build without automatic updates: its menus name none. */
+export type MenuUpdate = { ready: boolean } | null;
+
+const restartItem = (actions: MenuActions): MenuItemConstructorOptions => ({
+    id: "restart-update",
+    label: "Restart to update Genos",
+    click: () => actions.restartToUpdate(),
+});
 
 /** The menu under the menu bar icon. */
 export const trayMenu = (
     shortcut: { current: string; registered: boolean },
-    actions: MenuActions
+    actions: MenuActions,
+    update: MenuUpdate = null
 ): MenuItemConstructorOptions[] => [
     { id: "open", label: "Open Genos", click: () => actions.openGenos() },
     {
@@ -29,12 +41,13 @@ export const trayMenu = (
         click: () => actions.settings(),
     },
     { type: "separator" },
+    ...(update?.ready ? [restartItem(actions)] : []),
     { id: "quit", label: "Quit Genos", click: () => actions.quit() },
 ];
 
 /** The application menu. Without an Edit menu a Mac app cannot copy or paste with the keyboard. */
 export const appMenu = (
-    options: { isMac: boolean; isPackaged: boolean },
+    options: { isMac: boolean; isPackaged: boolean; update?: MenuUpdate },
     actions: MenuActions
 ): MenuItemConstructorOptions[] => {
     const settingsItem: MenuItemConstructorOptions = {
@@ -42,11 +55,23 @@ export const appMenu = (
         accelerator: "CommandOrControl+,",
         click: () => actions.settings(),
     };
+    const updateItems: MenuItemConstructorOptions[] = !options.update
+        ? []
+        : options.update.ready
+          ? [restartItem(actions)]
+          : [
+                {
+                    id: "check-updates",
+                    label: "Check for Updates…",
+                    click: () => actions.checkForUpdates(),
+                },
+            ];
     const first: MenuItemConstructorOptions = options.isMac
         ? {
               role: "appMenu",
               submenu: [
                   { role: "about" },
+                  ...updateItems,
                   { type: "separator" },
                   settingsItem,
                   { type: "separator" },

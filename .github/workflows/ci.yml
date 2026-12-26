@@ -118,6 +118,13 @@ jobs:
                   name: screenshot-mac-${{ matrix.arch }}
                   path: shots/
                   retention-days: 14
+            # Last: these two sign with a certificate made for this run, and build over out/.
+            - name: A certificate for the update test
+              if: matrix.arch == 'arm64'
+              run: scripts/release/test-identity.sh
+            - name: The app updates itself from one version to the next
+              if: matrix.arch == 'arm64'
+              run: node scripts/release/update-test.mjs
 
     linux:
         name: linux package

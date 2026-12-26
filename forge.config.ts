@@ -9,10 +9,14 @@ import { FusesPlugin } from "@electron-forge/plugin-fuses";
 import type { ForgeConfig } from "@electron-forge/shared-types";
 
 import { FUSES } from "./fuses.config.js";
+import { macSigning } from "./signing.config.js";
 import { BUILT_IN_SOUNDS } from "./src/shared/sound.js";
 
 /** Only the built code and the icons go into the app. It has no packages of its own to ship. */
 const SHIPPED = /^\/(package\.json$|dist(\/|$)|assets(\/|$))/;
+
+/** Null unless the release workflow, or the update test, brought a certificate. */
+const signing = macSigning(process.env);
 
 const config: ForgeConfig = {
     packagerConfig: {
@@ -30,13 +34,16 @@ const config: ForgeConfig = {
         // and asks before it opens a program among them. Chromium leaves this to the app.
         extendInfo: {
             LSFileQuarantineEnabled: true,
-            // Shown by macOS when a huddle first asks. The build is not signed with the hardened
-            // runtime, so it needs no entitlements for these.
+            // Shown by macOS when a huddle first asks. A build signed with the hardened runtime
+            // also needs the entitlements in build/mac.
             NSMicrophoneUsageDescription:
                 "Genos uses the microphone so that the others in a huddle can hear you.",
             NSCameraUsageDescription:
                 "Genos uses the camera so that the others in a huddle can see you, when you turn it on.",
+            ...signing?.extendInfo,
         },
+        ...(signing ? { osxSign: signing.osxSign } : {}),
+        ...(signing?.osxNotarize ? { osxNotarize: signing.osxNotarize } : {}),
         asar: true,
         ignore: (path: string) => path !== "" && !SHIPPED.test(path),
     },
@@ -74,10 +81,10 @@ const config: ForgeConfig = {
     ],
     plugins: [new FusesPlugin(FUSES)],
     hooks: {
-        // Apple Silicon starts nothing without a signature. There is no paid Apple account yet,
-        // so the app is signed "ad hoc" (no identity), after everything inside it is final.
+        // Apple Silicon starts nothing without a signature. Without a certificate the app is
+        // signed "ad hoc" (no identity), after everything inside it is final.
         postPackage: async (_config, result) => {
-            if (result.platform !== "darwin") return;
+            if (result.platform !== "darwin" || signing) return;
             for (const folder of result.outputPaths) {
                 for (const name of readdirSync(folder).filter((entry) => entry.endsWith(".app"))) {
                     const bundle = join(folder, name);

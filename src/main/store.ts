@@ -15,6 +15,8 @@ export type Settings = {
     /** The name of the file the person chose as their own sound, to show it. */
     ownSoundName: string | null;
     media: MediaAnswer;
+    /** The one question about moving into the Applications folder was asked. */
+    askedToMove: boolean;
     bounds?: Bounds;
 };
 
@@ -62,6 +64,7 @@ export const createStore = (directory: string) => {
                         ? value.ownSoundName.slice(0, 200)
                         : null,
                 media: isMediaAnswer(value?.media) ? value.media : "ask",
+                askedToMove: value?.askedToMove === true,
                 bounds: parseBounds(value?.bounds),
             };
         },

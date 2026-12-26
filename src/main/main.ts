@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import {
     app,
+    autoUpdater,
     BrowserWindow,
     desktopCapturer,
     dialog,
@@ -41,6 +42,7 @@ import {
     type PickedSound,
 } from "../shared/sound.js";
 import { createAppSignIn } from "./appSignIn.js";
+import { createAutoUpdate, feedUrl, isAllowedFeed, type AutoUpdate } from "./autoUpdate.js";
 import { createCapture } from "./capture.js";
 import { addContextMenu } from "./contextMenu.js";
 import {
@@ -108,6 +110,7 @@ const OPEN_TIMEOUT_MS = 3000;
 /** What the no-network page asks for; the address to go back to is kept here, not in the page. */
 const RETRY_URL = localUrl("retry");
 const CHECK_UPDATE_URL = localUrl("check-update");
+const GET_UPDATE_URL = localUrl("get-update");
 const UPDATE_CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 
 const isMac = process.platform === "darwin";
@@ -118,6 +121,12 @@ const installedOnWindows = () =>
 
 /** Plain lines for a person or a build check to read. Never an address: it may carry a secret. */
 const log = (what: string) => console.log(`genos-desktop: ${what}`);
+
+/** Set when the app is built (scripts/build.mjs): empty in every build that cannot update itself. */
+declare const __GENOS_UPDATE_FEED__: string;
+
+/** Late enough that the app has started, and that a test run of the app has ended. */
+const FIRST_AUTO_UPDATE_MS = 60_000;
 
 const start = (): void => {
     const origin = resolveOrigin(app.isPackaged, process.env.GENOS_DESKTOP_URL);
@@ -219,6 +228,78 @@ const start = (): void => {
         },
     });
 
+    // ---------------------------------------------------------------- automatic updates
+
+    let autoUpdate: AutoUpdate | null = null;
+
+    /** A dialog over the window when the person can see it, else when they next open it. */
+    const whenSeen = (window: BrowserWindow, show: () => void) => {
+        if (window.isVisible()) show();
+        else window.once("show", show);
+    };
+
+    const startAutoUpdate = () => {
+        if (!isMac || !app.isPackaged || !isAllowedFeed(__GENOS_UPDATE_FEED__)) return;
+        autoUpdate = createAutoUpdate({
+            updater: autoUpdater,
+            feed: feedUrl(__GENOS_UPDATE_FEED__, process.arch),
+            log,
+            tell: (message) => void notify(message),
+            askRestart: (version) =>
+                new Promise((resolve) => {
+                    const window = siteWindow;
+                    if (!window) return resolve(false);
+                    whenSeen(window, () => {
+                        void notify({
+                            message: `${version || "A new version of Genos"} is ready.`,
+                            detail: "It is installed when you restart Genos.",
+                            buttons: ["Later", "Restart now"],
+                        }).then((button) => resolve(button === 1));
+                    });
+                }),
+            changed: () => {
+                refreshMenu();
+                refreshTray();
+            },
+            beforeRestart: () => (quitting = true),
+        });
+        // Squirrel closes the windows before the app is told to quit: they must let it.
+        autoUpdater.on("before-quit-for-update", () => (quitting = true));
+        setTimeout(() => autoUpdate?.check(), FIRST_AUTO_UPDATE_MS);
+        setInterval(() => autoUpdate?.check(), UPDATE_CHECK_EVERY_MS);
+    };
+
+    /**
+     * macOS lets the app replace itself only from a folder it may write to, not from the disk
+     * image or from where a download was unpacked. Asked once, by a build that can update itself.
+     */
+    const offerToMove = (window: BrowserWindow) => {
+        if (!autoUpdate || app.isInApplicationsFolder() || store.settings().askedToMove) return;
+        whenSeen(window, () => {
+            store.saveSettings({ askedToMove: true });
+            void notify({
+                message: "Move Genos to your Applications folder?",
+                detail: "Genos can update itself only from there.",
+                buttons: ["Not now", "Move to Applications"],
+            }).then((button) => {
+                if (button !== 1) return;
+                try {
+                    quitting = true;
+                    if (!app.moveToApplicationsFolder()) quitting = false;
+                } catch (error) {
+                    quitting = false;
+                    log(`move-failed ${(error as Error).message}`);
+                    void notify({
+                        message: "Genos could not move itself.",
+                        detail: "Quit Genos and drag it into your Applications folder.",
+                    });
+                }
+            });
+        });
+    };
+
+    const menuUpdate = () => (autoUpdate ? { ready: autoUpdate.ready } : null);
+
     // ---------------------------------------------------------------- the lowest version
 
     const update = createUpdateCheck({
@@ -236,6 +317,7 @@ const start = (): void => {
             log(outdated ? "outdated" : "current");
             // A quick capture that is open has nothing to save into; its text is kept.
             if (outdated) captureWindow?.hide();
+            if (outdated) autoUpdate?.check();
             loadSite(siteWindow, home);
         },
     });
@@ -423,6 +505,8 @@ const start = (): void => {
         // The no-network page's button. The rule for every page stops the navigation itself.
         contents.on("will-navigate", (details) => {
             if (!contents.getURL().startsWith(`${LOCAL_ORIGIN}/`)) return;
+            // The download page, in the person's own browser.
+            if (details.url === GET_UPDATE_URL) return openExternal(`${origin}/download`);
             if (details.url === CHECK_UPDATE_URL) {
                 return void update.check().then((answered) => {
                     // Still too old: the same page says what came of the look.
@@ -727,6 +811,16 @@ const start = (): void => {
         back: () => siteWindow?.webContents.navigationHistory.goBack(),
         forward: () => siteWindow?.webContents.navigationHistory.goForward(),
         quit: () => app.quit(),
+        checkForUpdates: () => autoUpdate?.check(true),
+        restartToUpdate: () => autoUpdate?.restart(),
+    };
+
+    const refreshMenu = () => {
+        Menu.setApplicationMenu(
+            Menu.buildFromTemplate(
+                appMenu({ isMac, isPackaged: app.isPackaged, update: menuUpdate() }, actions)
+            )
+        );
     };
 
     const screenPicker = createScreenPicker((count, closed) => {
@@ -757,7 +851,7 @@ const start = (): void => {
     });
 
     const refreshTray = () => {
-        tray?.setContextMenu(Menu.buildFromTemplate(trayMenu(shortcut, actions)));
+        tray?.setContextMenu(Menu.buildFromTemplate(trayMenu(shortcut, actions, menuUpdate())));
     };
 
     const createTray = () => {
@@ -1068,6 +1162,16 @@ const start = (): void => {
         event.preventDefault();
         openPage(path);
     });
+    // A genosai.dev link itself. macOS sends it only to a build signed with the right to the
+    // site's links, which the site names too; every other build never gets this.
+    app.on("continue-activity", (event, type, _userInfo, details) => {
+        if (type !== "NSUserActivityTypeBrowsingWeb" || !details?.webpageURL) return;
+        const path = parseGenosLink(details.webpageURL, origin);
+        if (!path) return;
+        event.preventDefault();
+        log("web-link");
+        openPage(path);
+    });
     app.on("second-instance", (_event, argv) => {
         const url = linkIn(argv, APP_SCHEME);
         if (url) openAppAddress(url);
@@ -1089,9 +1193,8 @@ const start = (): void => {
         restrictSessions();
         listen();
         if (soundAvailable()) sounds.sync(store.settings().sound);
-        Menu.setApplicationMenu(
-            Menu.buildFromTemplate(appMenu({ isMac, isPackaged: app.isPackaged }, actions))
-        );
+        startAutoUpdate();
+        refreshMenu();
         startQuietly = isMac
             ? app.getLoginItemSettings().wasOpenedAtLogin
             : process.argv.includes(HIDDEN_SWITCH);
@@ -1100,6 +1203,7 @@ const start = (): void => {
         captureWindow = createCaptureWindow();
         void update.check();
         setInterval(() => void update.check(), UPDATE_CHECK_EVERY_MS);
+        offerToMove(window);
 
         if (!shortcut.start()) {
             window.once("show", () => {

@@ -1,0 +1,150 @@
+# Builds the Mac app for a release: signed, checked by Apple (notarized), with a disk image and the
+# update feed. Started by hand only; nothing here publishes. At most it makes a DRAFT release,
+# which nobody else can see and which creates no tag until a person publishes it.
+#
+# The values it signs with are secrets of the "release" environment (or of the repository). Without
+# them the build still runs, unsigned, says so, and no release can be drafted.
+name: Release (Mac)
+
+on:
+    workflow_dispatch:
+        inputs:
+            draft_release:
+                description: "Also make a draft release (hidden until you publish it)"
+                type: boolean
+                default: false
+
+permissions:
+    contents: read
+
+concurrency:
+    group: release
+    cancel-in-progress: false
+
+jobs:
+    mac:
+        name: release mac ${{ matrix.arch }}
+        runs-on: ${{ matrix.runner }}
+        # Apple's check can take a while.
+        timeout-minutes: 90
+        environment: release
+        strategy:
+            matrix:
+                include:
+                    - arch: arm64 # Apple Silicon
+                      runner: macos-15
+                    - arch: x64 # Intel
+                      runner: macos-15-intel
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: .nvmrc
+            # No cache here: what goes into a release is downloaded and checked fresh.
+            - run: npm ci
+            - name: Download Electron
+              run: node node_modules/electron/install.js
+            - name: This Electron still gets security fixes
+              run: node scripts/release/release.mjs electron
+            - name: Read the signing values
+              env:
+                  MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+                  MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+                  APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+                  APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+                  APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+                  MACOS_PROVISIONING_PROFILE: ${{ secrets.MACOS_PROVISIONING_PROFILE }}
+              run: scripts/release/keychain.sh
+            - name: Updates from one version to the next
+              if: env.GENOS_SIGN_IDENTITY != ''
+              run: node scripts/release/update-test.mjs
+            - name: Build the app and its zip
+              run: npm run build && npx electron-forge make --arch=${{ matrix.arch }}
+            - name: Check the signature
+              run: |
+                  app="out/Genos-darwin-${{ matrix.arch }}/Genos.app"
+                  codesign --verify --deep --strict --verbose=2 "$app"
+                  codesign -dv --verbose=4 "$app" 2>&1 | grep -E "Authority|TeamIdentifier|Signature|flags"
+                  if [[ -n "$GENOS_SIGN_IDENTITY" ]]; then
+                    codesign -dv "$app" 2>&1 | grep -q "TeamIdentifier=HN92WGGGN3"
+                    codesign -d --entitlements - "$app"
+                  fi
+                  if [[ -n "$GENOS_NOTARIZED" ]]; then
+                    xcrun stapler validate "$app"
+                    spctl --assess --type execute --verbose=2 "$app"
+                  fi
+                  npx @electron/fuses read --app "$app"
+            - name: Start the built app once
+              run: node scripts/smoke.mjs "out/Genos-darwin-${{ matrix.arch }}/Genos.app/Contents/MacOS/Genos"
+            - name: Disk image and update feed
+              run: |
+                  version=$(node scripts/release/release.mjs version)
+                  mkdir -p release image
+                  zip=$(ls out/make/zip/darwin/${{ matrix.arch }}/*.zip)
+                  cp "$zip" "release/Genos-mac-${{ matrix.arch }}-$version.zip"
+                  ditto "out/Genos-darwin-${{ matrix.arch }}/Genos.app" image/Genos.app
+                  ln -s /Applications image/Applications
+                  dmg="release/Genos-mac-${{ matrix.arch }}.dmg"
+                  hdiutil create -volname Genos -srcfolder image -ov -format UDZO "$dmg"
+                  if [[ -n "$GENOS_SIGN_IDENTITY" ]]; then
+                    codesign --sign "$GENOS_SIGN_IDENTITY" --keychain "$GENOS_KEYCHAIN" --timestamp "$dmg"
+                  fi
+                  if [[ -n "$GENOS_NOTARIZED" ]]; then
+                    xcrun notarytool submit "$dmg" --key "$APPLE_API_KEY_FILE" \
+                      --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID" --wait
+                    xcrun stapler staple "$dmg"
+                    spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"
+                    # The feed is written for a checked build only: a draft release needs it.
+                    node scripts/release/release.mjs feed ${{ matrix.arch }} release
+                  fi
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: release-mac-${{ matrix.arch }}
+                  path: release/
+                  if-no-files-found: error
+                  retention-days: 14
+            - name: Remove the signing values from the runner
+              if: always()
+              run: |
+                  if [[ -n "${GENOS_KEYCHAIN:-}" ]]; then security delete-keychain "$GENOS_KEYCHAIN" || true; fi
+                  rm -f "$RUNNER_TEMP/apple-api-key.p8" "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/genos.provisionprofile"
+
+    draft:
+        name: draft release
+        needs: mac
+        if: inputs.draft_release && github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: .nvmrc
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  path: release
+                  pattern: release-mac-*
+                  merge-multiple: true
+            - name: Make the draft
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  version=$(node scripts/release/release.mjs version)
+                  for arch in arm64 x64; do
+                    if [[ ! -f "release/updates-mac-$arch.json" ]]; then
+                      echo "::error::Not signed and notarized: no release is drafted. Add the signing secrets first."
+                      exit 1
+                    fi
+                  done
+                  if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+                    echo "::error::v$version exists already (draft or published). Raise the version in package.json."
+                    exit 1
+                  fi
+                  gh release create "v$version" release/* --repo "$GITHUB_REPOSITORY" --draft \
+                    --target "$GITHUB_SHA" --title "Genos $version" --notes "Genos for Mac $version."
