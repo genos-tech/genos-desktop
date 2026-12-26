@@ -96,8 +96,9 @@ Neither updates itself. `assets/icon.ico` is made from `assets/logo.png`.
   not heard either. If Genos also notifies in your browser on the same computer, open **Settings >
   Notifications** there and choose **Use the app**: the browser then stays quiet while the app runs.
 - **Choosing the sound** is on a Mac only, and has not been tried on one yet.
-- **Updates.** Download the newer build and replace the app. An app older than Genos still takes
-  says **Update Genos** and waits for the newer build.
+- **Updates of a CI build.** Download the newer build and replace the app. Only a released Mac
+  build updates itself (see [Release a Mac build](#release-a-mac-build)). An app older than Genos
+  still takes says **Update Genos**, with a button to the download page.
 - The app's own windows and menus are in English only. The Genos site keeps your language.
 
 ## Sign-in and network
@@ -252,6 +253,46 @@ Electron's own documentation recommends, it sets the fuses through an official p
 makers for Windows (Squirrel installer, zip) and Linux (deb). The app ships no third-party runtime packages. Versions are
 pinned exactly, with a lockfile.
 
-On a Mac the build is signed ad-hoc (Apple Silicon needs at least that to start an app). Signing
-with an Apple developer account and notarizing would remove the warning above and is needed for
-notifications and automatic updates.
+Without signing values a Mac build is signed ad hoc (Apple Silicon needs at least that to start
+an app). A release is signed and notarized.
+
+## Release a Mac build
+
+**Actions > Release (Mac) > Run workflow** builds for Apple Silicon and Intel. It is started by hand
+and publishes nothing. With **draft_release** ticked, on `main`, it also makes a draft release,
+which only the repository's maintainers see until one of them publishes it.
+
+It signs with these secrets of the `release` environment (or of the repository). None of them is
+ever in the repository.
+
+| Secret                       | What it is                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `MACOS_CERTIFICATE_P12`      | The **Developer ID Application** certificate with its key, exported as `.p12`, then base64                   |
+| `MACOS_CERTIFICATE_PASSWORD` | The password chosen at that export                                                                           |
+| `APPLE_API_KEY_P8`           | The text of an App Store Connect **team** API key (`.p8`), for notarization                                  |
+| `APPLE_API_KEY_ID`           | That key's ID                                                                                                |
+| `APPLE_API_ISSUER_ID`        | The issuer ID shown above the list of team keys                                                              |
+| `MACOS_PROVISIONING_PROFILE` | Optional, base64: a Developer ID profile with Associated Domains, so that genosai.dev links can open the app |
+
+Without the certificate the build is unsigned and says so; without the API key it is signed but not
+notarized. Either way no release is drafted.
+
+For each release:
+
+1. Raise `version` in `package.json` (the workflow refuses a version that has a release).
+2. Run the workflow on `main` with **draft_release**.
+3. Try the draft's `.dmg` on a Mac, then publish the draft.
+
+The workflow also refuses an Electron older than the latest three major versions, which no longer
+get security fixes.
+
+### Automatic updates
+
+A notarized build looks for a newer version a minute after it starts, then every six hours, and on
+**Check for Updates…**. It reads `https://genosai.dev/desktop/updates-mac-<arch>.json`, which leads
+to the latest published release, downloads the new version and installs it at a restart. macOS
+installs an update only when it is signed like the running app, and only when the app is in a folder
+that can be written to, so the app offers once to move into **Applications**.
+
+CI tries an update on a Mac from one version to the next with a certificate made for that run
+(`scripts/release/update-test.mjs`).

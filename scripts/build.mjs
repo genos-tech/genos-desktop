@@ -13,6 +13,9 @@ await build({
     platform: "node",
     format: "esm",
     external: ["electron"],
+    // Where a build that can update itself looks. Empty for every build but a release that Apple
+    // has checked, and the update test (src/main/autoUpdate.ts).
+    define: { __GENOS_UPDATE_FEED__: JSON.stringify(process.env.GENOS_UPDATE_FEED ?? "") },
 });
 await build({
     ...common,

@@ -113,6 +113,8 @@ describe("menus", () => {
         back: () => {},
         forward: () => {},
         quit: () => {},
+        checkForUpdates: () => {},
+        restartToUpdate: () => {},
     };
     const labels = (items: { label?: string; type?: string }[]) =>
         items.filter((item) => item.type !== "separator").map((item) => item.label);
@@ -127,6 +129,35 @@ describe("menus", () => {
         const items = trayMenu({ current: "CommandOrControl+Alt+G", registered: false }, actions);
         expect(items[1]!.accelerator).toBeUndefined();
         expect(items[2]!.label).toBe("Settings… (keys in use)");
+    });
+
+    it("names no update without automatic updates", () => {
+        const all = JSON.stringify([
+            appMenu({ isMac: true, isPackaged: true, update: null }, actions),
+            trayMenu({ current: "CommandOrControl+Alt+G", registered: true }, actions),
+        ]);
+        expect(all).not.toContain("Update");
+    });
+
+    it("offers a look for updates, and a restart once one is ready", () => {
+        const items = (ready: boolean) =>
+            appMenu({ isMac: true, isPackaged: true, update: { ready } }, actions)[0]!.submenu as {
+                label?: string;
+                type?: string;
+            }[];
+        expect(labels(items(false))).toContain("Check for Updates…");
+        expect(labels(items(false))).not.toContain("Restart to update Genos");
+        expect(labels(items(true))).toContain("Restart to update Genos");
+        const tray = trayMenu({ current: "CommandOrControl+Alt+G", registered: true }, actions, {
+            ready: true,
+        });
+        expect(labels(tray)).toEqual([
+            "Open Genos",
+            "Quick capture",
+            "Settings…",
+            "Restart to update Genos",
+            "Quit Genos",
+        ]);
     });
 
     it("offers no developer tools when packaged", () => {
