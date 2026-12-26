@@ -435,7 +435,9 @@ const start = (): void => {
         });
         window.on("closed", () => (siteWindow = null));
         // Windows drops the mark of a taskbar button that goes away with a closed window.
-        window.on("show", () => markUnread());
+        window.on("show", () => {
+            if (unread) markUnread();
+        });
 
         const pageGone = () => {
             pageReady = false;
@@ -884,7 +886,6 @@ const start = (): void => {
         // A click opens the menu on a Mac; on Windows and Linux it is expected to open the app.
         if (!isMac) tray.on("click", showSite);
         refreshTray();
-        markUnread();
     };
 
     // ---------------------------------------------------------------- unread
