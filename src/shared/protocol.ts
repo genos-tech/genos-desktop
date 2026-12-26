@@ -56,6 +56,7 @@ export const Channel = {
     settingsRecording: "settings:recording",
     settingsReset: "settings:reset",
     settingsSetNotifications: "settings:set-notifications",
+    settingsSetMedia: "settings:set-media",
     settingsSetStartAtLogin: "settings:set-start-at-login",
     settingsSetSound: "settings:set-sound",
     /** Open the system's file dialog; answers the picked file's bytes. */
@@ -91,6 +92,12 @@ export type CaptureResult = { ok: true } | { ok: false; reason: CaptureFailure }
 
 export type CaptureState = { draft: Draft; saving: boolean };
 
+/** May the Genos page use the microphone and camera (Windows and Linux)? */
+export const MEDIA_ANSWERS = ["ask", "allow", "block"] as const;
+export type MediaAnswer = (typeof MEDIA_ANSWERS)[number];
+export const isMediaAnswer = (value: unknown): value is MediaAnswer =>
+    MEDIA_ANSWERS.includes(value as MediaAnswer);
+
 export type ShortcutState = {
     shortcut: string;
     registered: boolean;
@@ -106,6 +113,8 @@ export type AppSettings = ShortcutState & {
     startAtLogin: boolean | null;
     /** Null where the app cannot choose it (it can on a Mac). */
     sound: SoundState | null;
+    /** Null on a Mac, where the system asks and keeps the answer. */
+    media: MediaAnswer | null;
 };
 
 export type SoundState = {

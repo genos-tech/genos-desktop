@@ -42,7 +42,11 @@ CI keeps the built app as a workflow artifact for 14 days.
 ## Huddles
 
 Calls in the app work as in the browser. macOS asks before the app may use the microphone or the
-camera, and before it may record the screen.
+camera, and before it may record the screen. On Windows and Linux, where the system does not ask,
+the app asks once before their first use, and Settings changes the answer (a call that is already
+running keeps what it has).
+
+![The question before the first use of the microphone or camera, on Linux](docs/screenshots/media-question-linux.png)
 
 - **Screen share:** the app asks every time before the screen is captured. On macOS 15 and later
   macOS's own picker then chooses a window or a screen; elsewhere a whole screen is shared.
@@ -195,7 +199,8 @@ The tests are in `test/`.
 - Every permission is refused except these, and only for the Genos page itself, never a frame in it
   or another site: **notifications**, **writing to the clipboard** (copy buttons), **full screen**
   (images and video), and for huddles the **microphone, camera** and **screen share**. Reading the
-  clipboard, location, devices and the rest are refused.
+  clipboard, location, devices and the rest are refused. On Windows and Linux the microphone and
+  camera are given only after the person has said yes to the app.
 - The app's own pages are served from `genos-app://app` with a fixed file list and a strict
   content security policy.
 - Electron fuses in the packaged app: no `RunAsNode`, no `NODE_OPTIONS`, no inspector switches,

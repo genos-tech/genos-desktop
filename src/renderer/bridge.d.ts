@@ -3,6 +3,7 @@ import type {
     CaptureKind,
     CaptureResult,
     CaptureState,
+    MediaAnswer,
     ShortcutChange,
     SoundTest,
 } from "../shared/protocol.js";
@@ -25,6 +26,7 @@ declare global {
             setRecording(recording: boolean): Promise<void>;
             resetShortcut(): Promise<ShortcutChange>;
             setNotifications(on: boolean): Promise<AppSettings>;
+            setMedia(answer: MediaAnswer): Promise<AppSettings>;
             setStartAtLogin(on: boolean): Promise<AppSettings>;
             setSound(choice: SoundChoice): Promise<AppSettings>;
             chooseSound(): Promise<PickedSound>;

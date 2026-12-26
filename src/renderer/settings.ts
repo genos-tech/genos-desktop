@@ -3,7 +3,13 @@ import {
     describeAccelerator,
     isEditingPress,
 } from "../shared/accelerator.js";
-import type { AppSettings, ShortcutChange, ShortcutState, SoundState } from "../shared/protocol.js";
+import type {
+    AppSettings,
+    MediaAnswer,
+    ShortcutChange,
+    ShortcutState,
+    SoundState,
+} from "../shared/protocol.js";
 import { BUILT_IN_SOUNDS, type SoundChoice } from "../shared/sound.js";
 import { playSound, REFUSALS, toSoundFile } from "./sound.js";
 
@@ -16,6 +22,7 @@ const login = document.querySelector<HTMLInputElement>("#login")!;
 const notifications = document.querySelector<HTMLInputElement>("#notifications")!;
 
 const sound = document.querySelector<HTMLSelectElement>("#sound")!;
+const media = document.querySelector<HTMLSelectElement>("#media")!;
 
 const TAKEN = "Another program already uses these keys.";
 const MISSING = "Your sound file is missing.";
@@ -127,6 +134,8 @@ const soundOptions = ({ choice, ownName }: SoundState) => {
 const options = (next: AppSettings) => {
     document.querySelector<HTMLElement>("#sound-row")!.hidden = next.sound === null;
     if (next.sound) soundOptions(next.sound);
+    document.querySelector<HTMLElement>("#media-row")!.hidden = next.media === null;
+    if (next.media) media.value = next.media;
     document.querySelector<HTMLElement>("#login-row")!.hidden = next.startAtLogin === null;
     login.checked = next.startAtLogin === true;
     notifications.checked = next.notifications;
@@ -144,6 +153,15 @@ const set = (box: HTMLInputElement, apply: (on: boolean) => Promise<AppSettings>
     });
 set(login, (on) => window.genosLocal.setStartAtLogin(on));
 set(notifications, (on) => window.genosLocal.setNotifications(on));
+
+media.addEventListener("change", () => {
+    const asked = media.value;
+    void window.genosLocal.setMedia(asked as MediaAnswer).then((next) => {
+        options(next);
+        if (next.media === asked) show("✓ Saved", "ok");
+        else show("Your computer did not accept this.", "bad");
+    });
+});
 
 /** Plays what is chosen, once. */
 const hear = async (choice: SoundChoice) => {

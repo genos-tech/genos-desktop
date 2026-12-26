@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { DEFAULT_SHORTCUT, isValidAccelerator } from "../shared/accelerator.js";
-import type { Draft } from "../shared/protocol.js";
+import { isMediaAnswer, type Draft, type MediaAnswer } from "../shared/protocol.js";
 import { isSoundChoice, type SoundChoice } from "../shared/sound.js";
 import { parseDraft } from "./validate.js";
 
@@ -14,6 +14,7 @@ export type Settings = {
     sound: SoundChoice;
     /** The name of the file the person chose as their own sound, to show it. */
     ownSoundName: string | null;
+    media: MediaAnswer;
     bounds?: Bounds;
 };
 
@@ -60,6 +61,7 @@ export const createStore = (directory: string) => {
                     typeof value?.ownSoundName === "string"
                         ? value.ownSoundName.slice(0, 200)
                         : null,
+                media: isMediaAnswer(value?.media) ? value.media : "ask",
                 bounds: parseBounds(value?.bounds),
             };
         },
