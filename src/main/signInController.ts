@@ -3,7 +3,7 @@
  * and the way back. The rules are in appSignIn.ts; the page does the swap.
  */
 import type { AppSignIn, Finished, Kind } from "./appSignIn.js";
-import { parseLoginStart, type Provider } from "./security.js";
+import { parseLoginStart, type ConnectProvider, type Provider } from "./security.js";
 import type { SignInAnswer } from "./validate.js";
 
 export type SignInQuestion =
@@ -21,7 +21,7 @@ const CHECK_MS = 10_000;
 /** Longer than the page's own requests take, so a slow answer is not called a failure. */
 const FINISH_MS = 60_000;
 
-const NAMES: Record<Provider, string> = { google: "Google", github: "GitHub" };
+const NAMES: Record<Provider, string> = { google: "Google", github: "GitHub", apple: "Apple" };
 
 export type Notice = {
     message: string;
@@ -48,7 +48,7 @@ export const createSignInController = (options: {
     const { apiOrigin, flow, ask, notify, unavailable, load, show, currentPath } = options;
     let waiting: AbortController | null = null;
     let starting = false;
-    let connecting: Provider | null = null;
+    let connecting: ConnectProvider | null = null;
 
     const stopWaiting = () => {
         waiting?.abort();
@@ -103,7 +103,7 @@ export const createSignInController = (options: {
         },
 
         /** "Connect Google" or "Connect GitHub": what the page needs to get a link. */
-        beginConnect(provider: Provider) {
+        beginConnect(provider: ConnectProvider) {
             stopWaiting();
             connecting = provider;
             return flow.beginConnect(provider);

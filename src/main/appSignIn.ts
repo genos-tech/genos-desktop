@@ -12,6 +12,7 @@ import {
     APP_REDIRECT_URI,
     parseAppReturn,
     parseConnectUrl,
+    type ConnectProvider,
     type Provider,
 } from "./security.js";
 
@@ -95,14 +96,15 @@ export const createAppSignIn = (options: {
         },
 
         /** What the signed-in page sends the server to get a start link. */
-        beginConnect(provider: Provider): AppParams {
+        beginConnect(provider: ConnectProvider): AppParams {
             return begin("connect", provider);
         },
 
         /** Opens that link, if it is the server's own for the connect just begun. */
         openConnect(url: unknown): boolean {
             if (pending?.kind !== "connect" || pending.opened) return false;
-            const link = parseConnectUrl(url, apiOrigin, pending.provider);
+            // Only `beginConnect` makes a pending connect, so this is one of its providers.
+            const link = parseConnectUrl(url, apiOrigin, pending.provider as ConnectProvider);
             return !!link && openInBrowser(link);
         },
 

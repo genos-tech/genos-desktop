@@ -18,7 +18,8 @@ ships. On top of that:
 - On a Mac the top of the window is a slim strip in the colours of the Genos theme, with the three
   window buttons in it, in place of the macOS title bar.
 - Closing the window keeps the app running. **Quit Genos** (menu bar icon or Cmd+Q) ends it.
-- **Google and GitHub** (signing in, and connecting an account) happen in your normal browser.
+- **Google and GitHub** (signing in, and connecting an account) and **signing in with Apple** happen
+  in your normal browser.
 - Links to anywhere else open in your normal browser.
 - A Genos link opened in the app (`dev.genosai.desktop:/open?path=...`, which a browser you have
   linked to the app uses for links clicked in other programs) opens in the page that is already
@@ -113,7 +114,9 @@ When the Genos server is down and answers a page with an error of its own (any 5
 network in front of it), the app shows "Genos can't be reached" in its place, says that Genos is
 having trouble, and tries again in the same way. Other error answers, and requests made by a page that is already open, are left to Genos.
 
-## Google and GitHub
+## Google, GitHub and Apple
+
+Apple only signs in (an account made with Apple in the phone app); there is nothing to connect.
 
 1. The button in the app opens your normal browser.
 2. You sign in there. A Genos page asks whether to sign in the app (or connect the account).

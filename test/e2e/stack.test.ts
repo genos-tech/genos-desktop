@@ -137,7 +137,7 @@ test("password sign-in works and lasts after a restart", async () => {
     await google.evaluate((button) => (button as HTMLButtonElement).click());
     await expect
         .poll(async () => (await recorded(app)).dialogs)
-        .toEqual(["Google and GitHub sign-in are coming to the desktop app."]);
+        .toEqual(["Google, GitHub and Apple sign-in are coming to the desktop app."]);
     expect((await recorded(app)).external).toEqual([]);
 
     // The page is where it was and still takes typing. (Playwright goes on waiting for the

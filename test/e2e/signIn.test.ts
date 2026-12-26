@@ -88,7 +88,7 @@ test("with the server's switch off, the button says what it said before", async 
     await press("google");
     await expect
         .poll(async () => (await recorded(app)).dialogs)
-        .toEqual(["Google and GitHub sign-in are coming to the desktop app."]);
+        .toEqual(["Google, GitHub and Apple sign-in are coming to the desktop app."]);
     expect((await recorded(app)).external).toEqual([]);
 });
 
