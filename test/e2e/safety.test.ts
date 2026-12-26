@@ -1,7 +1,7 @@
 import { expect, test, type ElectronApplication, type Frame, type Page } from "@playwright/test";
 
 import { startFakeSite } from "./fakeSite.js";
-import { launch, pageFor, recorded } from "./launch.js";
+import { call, launch, newDataDir, pageFor, recorded } from "./launch.js";
 
 let site: Awaited<ReturnType<typeof startFakeSite>>;
 let app: ElectronApplication;
@@ -168,10 +168,62 @@ test("the Genos page may use the microphone and camera, and a screen the person 
         camera: "allowed",
         screen: "allowed",
     });
-    expect((await recorded(app)).dialogs).toEqual(["Share your screen in this huddle?"]);
+    const media = process.platform === "darwin" ? [] : [MEDIA_QUESTION];
+    expect((await recorded(app)).dialogs).toEqual([...media, "Share your screen in this huddle?"]);
 
     await answerScreenQuestion(1);
     expect((await askForMedia(genos)).screen).toBe("refused");
+});
+
+const MEDIA_QUESTION = "Let Genos use your microphone and camera?";
+
+/** Whether the page is told it may use them, without asking for them. */
+const toldAllowed = () =>
+    genos.evaluate(async () => {
+        const name = "microphone" as PermissionName;
+        return (await navigator.permissions.query({ name })).state === "granted";
+    });
+
+test("a no to the microphone and camera is kept, and Settings changes it", async () => {
+    test.skip(process.platform === "darwin", "a Mac asks by itself");
+    expect(await toldAllowed()).toBe(false);
+    // The stand-in for the dialog answers its second button: "Don't allow".
+    const refused = { microphone: "refused", camera: "refused", screen: "refused" };
+    expect(await askForMedia(genos)).toEqual(refused);
+    expect(await askForMedia(genos)).toEqual(refused);
+    const asked = (await recorded(app)).dialogs.filter((message) => message === MEDIA_QUESTION);
+    expect(asked).toHaveLength(1);
+    expect(await toldAllowed()).toBe(false);
+
+    await call(app, "openSettings");
+    const settings = await pageFor(app, "settings.html");
+    const choice = settings.getByLabel("Microphone and camera");
+    await expect(choice).toHaveValue("block");
+    await choice.selectOption({ label: "Allow" });
+    await expect(settings.getByRole("status")).toHaveText("✓ Saved");
+    expect(await askForMedia(genos)).toMatchObject({ microphone: "allowed", camera: "allowed" });
+    expect(await toldAllowed()).toBe(true);
+
+    await choice.selectOption({ label: "Don't allow" });
+    expect(await askForMedia(genos)).toMatchObject({ microphone: "refused", camera: "refused" });
+    expect(await toldAllowed()).toBe(false);
+});
+
+test("a yes to the microphone and camera stays after a restart", async () => {
+    test.skip(process.platform === "darwin", "a Mac asks by itself");
+    await app.close();
+    const dataDir = newDataDir();
+    const fake = ["--use-fake-device-for-media-stream"];
+    app = await launch(site.origin, dataDir, {}, fake);
+    genos = await pageFor(app, "/workspace");
+    await answerScreenQuestion(0);
+    expect(await askForMedia(genos)).toMatchObject({ microphone: "allowed", camera: "allowed" });
+    await app.close();
+
+    app = await launch(site.origin, dataDir, {}, fake);
+    genos = await pageFor(app, "/workspace");
+    expect(await askForMedia(genos)).toMatchObject({ microphone: "allowed", camera: "allowed" });
+    expect((await recorded(app)).dialogs).not.toContain(MEDIA_QUESTION);
 });
 
 // Electron also takes the older form of getUserMedia for a screen.
@@ -254,4 +306,14 @@ test("permissions that are not listed are refused", async () => {
     // The same request from an embedded page of another site.
     const embedded = genos.frames().find((frame) => frame.url() === `${site.otherSite}/embed`)!;
     expect(await embedded.evaluate(() => Notification.permission)).not.toBe("granted");
+});
+
+test("an open Settings window shows the answer given to the question", async () => {
+    test.skip(process.platform === "darwin", "a Mac asks by itself");
+    await call(app, "openSettings");
+    const settings = await pageFor(app, "settings.html");
+    const choice = settings.getByLabel("Microphone and camera");
+    await expect(choice).toHaveValue("ask");
+    await askForMedia(genos);
+    await expect(choice).toHaveValue("block");
 });

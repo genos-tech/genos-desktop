@@ -26,6 +26,7 @@ import {
 import { DEFAULT_SHORTCUT } from "../shared/accelerator.js";
 import {
     Channel,
+    isMediaAnswer,
     type AppSettings,
     type CaptureState,
     type ShortcutState,
@@ -50,6 +51,7 @@ import {
     OFFLINE_FILES,
     serveLocalPages,
 } from "./localPages.js";
+import { createMediaAccess } from "./mediaAccess.js";
 import { appMenu, trayMenu, type MenuActions } from "./menus.js";
 import { createNotifier } from "./notifier.js";
 import { fromApp } from "./paths.js";
@@ -687,6 +689,7 @@ const start = (): void => {
         notifications,
         startAtLogin: startAtLogin(),
         sound: soundState(),
+        media: isMac ? null : store.settings().media,
     });
 
     const openSettings = () => {
@@ -849,6 +852,10 @@ const start = (): void => {
             }
             return appSettings();
         });
+        handleLocal(Channel.settingsSetMedia, settingsOnly, (answer) => {
+            if (!isMac && isMediaAnswer(answer)) store.saveSettings({ media: answer });
+            return appSettings();
+        });
         handleLocal(Channel.settingsSetStartAtLogin, settingsOnly, (on) => {
             if (typeof on === "boolean" && startAtLogin() !== null) {
                 app.setLoginItemSettings({ openAtLogin: on, ...loginArgs()[0] });
@@ -930,6 +937,19 @@ const start = (): void => {
                 return (await dialog.showMessageBox(siteWindow, question)).response;
             },
         });
+        const media = createMediaAccess({
+            answer: () => store.settings().media,
+            keep: (answer) => {
+                store.saveSettings({ media: answer });
+                // An open Settings window reads it again.
+                settingsWindow?.webContents.reload();
+            },
+            choose: async (question) => {
+                if (!siteWindow) return null;
+                showSite();
+                return (await dialog.showMessageBox(siteWindow, question)).response;
+            },
+        });
         site.setPermissionRequestHandler((contents, permission, callback, details) => {
             const granted = allowed(
                 {
@@ -945,19 +965,25 @@ const start = (): void => {
                 const types = "mediaTypes" in details ? details.mediaTypes : undefined;
                 return void screenShare.permit(types).then(callback);
             }
+            // The microphone and camera: a Mac asks by itself; elsewhere the app does, once.
+            if (granted && permission === "media" && !isMac) {
+                return void media.permit().then(callback);
+            }
             callback(granted);
         });
         site.setDisplayMediaRequestHandler(screenShare.give, { useSystemPicker: systemPicker });
-        site.setPermissionCheckHandler((contents, permission, requestingOrigin, details) =>
-            allowed(
-                {
-                    permission,
-                    requester: requestingOrigin || details.requestingUrl,
-                    isMainFrame: details.isMainFrame,
-                    fromSiteWindow: fromSiteWindow(contents),
-                },
-                origin
-            )
+        site.setPermissionCheckHandler(
+            (contents, permission, requestingOrigin, details) =>
+                allowed(
+                    {
+                        permission,
+                        requester: requestingOrigin || details.requestingUrl,
+                        isMainFrame: details.isMainFrame,
+                        fromSiteWindow: fromSiteWindow(contents),
+                    },
+                    origin
+                ) &&
+                (permission !== "media" || isMac || media.allowed())
         );
         site.setDevicePermissionHandler(() => false);
         serveLocalPages(site, OFFLINE_FILES);

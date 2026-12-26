@@ -175,6 +175,7 @@ describe("files on disk", () => {
         const store = createStore(directory);
         expect(store.settings()).toEqual({
             shortcut: DEFAULT_SHORTCUT,
+            media: "ask",
             notifications: true,
             sound: "system",
             ownSoundName: null,
