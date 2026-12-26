@@ -95,12 +95,13 @@ export const isSafeExternalUrl = (url: string): boolean => {
     return !!parsed && ["http:", "https:", "mailto:"].includes(parsed.protocol);
 };
 
-/** The start of a Google or GitHub sign-in or connection, which this app cannot finish yet. */
+/** The start of a Google, GitHub or Apple sign-in or connection, which this window must not run. */
 export const isProviderSignInUrl = (url: string): boolean => {
     const parsed = parse(url);
     if (!parsed || !["http:", "https:"].includes(parsed.protocol)) return false;
     const { hostname, pathname } = parsed;
-    if (/^\/api\/v\d+\/oauth\/(google|github)\/initiate\/?$/.test(pathname)) return true;
+    if (/^\/api\/v\d+\/oauth\/(google|github|apple)\/initiate\/?$/.test(pathname)) return true;
+    if (hostname === "appleid.apple.com") return pathname.startsWith("/auth/authorize");
     if (hostname === "accounts.google.com") return /^\/(o\/oauth2|signin\/oauth)\//.test(pathname);
     if (hostname === "github.com") {
         return /^\/(login\/oauth\/|apps\/[^/]+\/installations\/)/.test(pathname);
@@ -196,9 +197,15 @@ const CODE = /^[A-Za-z0-9_-]{43}$/;
 const STATE = /^[A-Za-z0-9._~-]{16,256}$/;
 const MAX_CONNECT_URL = 4096;
 
-export type Provider = "google" | "github";
-export const isProvider = (value: unknown): value is Provider =>
+/** What can be connected to an account. */
+export type ConnectProvider = "google" | "github";
+export const isConnectProvider = (value: unknown): value is ConnectProvider =>
     value === "google" || value === "github";
+
+/** What can sign a person in. Apple only does that: nothing is connected to it. */
+export type Provider = ConnectProvider | "apple";
+const isProvider = (value: unknown): value is Provider =>
+    value === "apple" || isConnectProvider(value);
 
 /** An address on the API with nothing hidden in it, or null. */
 const apiUrl = (url: unknown, apiOrigin: string): URL | null => {
@@ -222,7 +229,7 @@ export const parseLoginStart = (
 export const parseConnectUrl = (
     url: unknown,
     apiOrigin: string,
-    provider: Provider
+    provider: ConnectProvider
 ): string | null => {
     const parsed = apiUrl(url, apiOrigin);
     if (!parsed || parsed.hash) return null;

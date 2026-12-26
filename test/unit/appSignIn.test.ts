@@ -38,7 +38,7 @@ describe("the address of the Genos API", () => {
     });
 });
 
-describe("the start of a Google or GitHub sign-in by the page", () => {
+describe("the start of a Google, GitHub or Apple sign-in by the page", () => {
     it.each([
         [`${api}/api/v2/oauth/google/initiate/?intent=login&next=%2Fjointeam`, "google", false],
         [
@@ -46,6 +46,7 @@ describe("the start of a Google or GitHub sign-in by the page", () => {
             "github",
             true,
         ],
+        [`${api}/api/v2/oauth/apple/initiate/?intent=login&next=%2Fjointeam`, "apple", false],
     ])("is read from %s", (url, provider, acceptedTerms) => {
         expect(parseLoginStart(url, api)).toEqual({ provider, acceptedTerms });
     });
@@ -55,6 +56,7 @@ describe("the start of a Google or GitHub sign-in by the page", () => {
         "http://api.genosai.dev/api/v2/oauth/google/initiate/?intent=login",
         "https://user@api.genosai.dev/api/v2/oauth/google/initiate/?intent=login",
         "https://api.genosai.dev/api/v2/oauth/google/initiate/?intent=connect",
+        "https://api.genosai.dev/api/v2/oauth/apple/initiate/?intent=connect",
         "https://api.genosai.dev/api/v2/oauth/google/initiate/",
         "https://api.genosai.dev/api/v2/oauth/slack/initiate/?intent=login",
         "https://api.genosai.dev/api/v2/oauth/google/initiate/x?intent=login",

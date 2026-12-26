@@ -117,7 +117,7 @@ test("with the switch off, the buttons say what they said before", async () => {
     await click("Continue with Google");
     await expect
         .poll(async () => (await recorded(app)).dialogs)
-        .toEqual(["Google and GitHub sign-in are coming to the desktop app."]);
+        .toEqual(["Google, GitHub and Apple sign-in are coming to the desktop app."]);
     expect((await recorded(app)).external).toEqual([]);
 });
 

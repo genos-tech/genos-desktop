@@ -123,7 +123,7 @@ test("a Google sign-in says it is coming instead of opening something broken", a
     await genos.evaluate(() => document.getElementById("google")!.click());
     await expect
         .poll(async () => (await recorded(app)).dialogs)
-        .toEqual(["Google and GitHub sign-in are coming to the desktop app."]);
+        .toEqual(["Google, GitHub and Apple sign-in are coming to the desktop app."]);
     expect(genos.url()).toBe(`${site.origin}/workspace`);
     expect((await recorded(app)).external).toEqual([]);
 });

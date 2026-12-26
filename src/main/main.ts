@@ -74,7 +74,7 @@ import {
     isAllowedPermission,
     isGenosUrl,
     parseGenosLink,
-    isProvider,
+    isConnectProvider,
     isSafeExternalUrl,
     isSignOut,
     sessionOwner,
@@ -164,7 +164,7 @@ const start = (): void => {
         void dialog
             .showMessageBox(siteWindow, {
                 type: "info",
-                message: "Google and GitHub sign-in are coming to the desktop app.",
+                message: "Google, GitHub and Apple sign-in are coming to the desktop app.",
                 detail: "For now, use your email and password here. To connect Google or GitHub, use Genos in your browser.",
                 buttons: ["OK"],
             })
@@ -846,7 +846,7 @@ const start = (): void => {
             if (notification) notifier.show(notification);
         });
         ipcMain.handle(Channel.siteConnectBegin, (event, provider: unknown) => {
-            if (!fromSite(event) || !isProvider(provider)) throw new Error("Refused");
+            if (!fromSite(event) || !isConnectProvider(provider)) throw new Error("Refused");
             return signIn.beginConnect(provider);
         });
         ipcMain.handle(Channel.siteConnectOpen, (event, url: unknown) => {

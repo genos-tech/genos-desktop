@@ -85,13 +85,15 @@ describe("what opens inside", () => {
         }
     });
 
-    it("sees the start of a Google or GitHub sign-in", () => {
+    it("sees the start of a Google, GitHub or Apple sign-in", () => {
         for (const url of [
             "https://api.genosai.dev/api/v2/oauth/google/initiate/?intent=login",
             "http://localhost:8000/api/v2/oauth/github/initiate/",
             "https://accounts.google.com/o/oauth2/v2/auth?client_id=1",
             "https://github.com/login/oauth/authorize?client_id=1",
             "https://github.com/apps/genos/installations/new",
+            "https://api.genosai.dev/api/v2/oauth/apple/initiate/?intent=login",
+            "https://appleid.apple.com/auth/authorize?client_id=1",
         ]) {
             expect(isProviderSignInUrl(url)).toBe(true);
             expect(classifyNavigation(url, origin)).toBe("sign-in");
@@ -101,6 +103,7 @@ describe("what opens inside", () => {
         );
         expect(isProviderSignInUrl("https://github.com/genos-tech/genos-desktop")).toBe(false);
         expect(isProviderSignInUrl("https://accounts.google.com/signup")).toBe(false);
+        expect(isProviderSignInUrl("https://appleid.apple.com/account")).toBe(false);
         expect(isProviderSignInUrl("https://docs.google.com/document/d/1")).toBe(false);
     });
 });
