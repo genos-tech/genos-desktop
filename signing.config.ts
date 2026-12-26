@@ -9,8 +9,6 @@
  * - GENOS_PROVISIONING_PROFILE: a Developer ID profile that lets genosai.dev links open the app.
  * - GENOS_SIGN_TEST=1: a certificate made for the update test, which Apple has never seen.
  */
-import { join } from "node:path";
-
 const ENTITLEMENTS = "build/mac";
 
 /** The app's own program, and its plain helper, which records the microphone and camera. */
@@ -22,7 +20,8 @@ export const macSigning = (env: Record<string, string | undefined>) => {
     if (!identity) return null;
     const test = env.GENOS_SIGN_TEST === "1";
     const profile = env.GENOS_PROVISIONING_PROFILE || undefined;
-    const file = (name: string) => join(ENTITLEMENTS, `${name}.entitlements.plist`);
+    // Written with "/": the same on every system that reads this file.
+    const file = (name: string) => `${ENTITLEMENTS}/${name}.entitlements.plist`;
     const { APPLE_API_KEY_FILE: key, APPLE_API_KEY_ID: keyId, APPLE_API_ISSUER_ID: issuer } = env;
 
     return {
