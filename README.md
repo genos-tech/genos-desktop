@@ -46,7 +46,12 @@ camera, and before it may record the screen.
 
 - **Screen share:** the app asks every time before the screen is captured. On macOS 15 and later
   macOS's own picker then chooses a window or a screen; elsewhere a whole screen is shared.
+- **Two or more screens (Windows and Linux):** the question shows a small picture of each screen,
+  and a click shares that one. Enter and Escape share nothing; with the keyboard, Tab to a picture
+  and press Space. The pictures are shown in that window only and are dropped when it closes.
 - Closing the window does not end a call: the app keeps running. Leave the huddle, or quit Genos.
+
+![Choosing a screen](docs/screenshots/screens-light.png)
 
 ## Windows and Linux
 

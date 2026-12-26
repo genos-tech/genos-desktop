@@ -4,6 +4,9 @@ import { contextBridge, ipcRenderer } from "electron";
 import { Channel, type CaptureKind, type CaptureResult } from "../shared/protocol.js";
 
 contextBridge.exposeInMainWorld("genosLocal", {
+    screenPictures: () => ipcRenderer.invoke(Channel.screensGet),
+    answerScreen: (screen: number | null) => ipcRenderer.invoke(Channel.screensAnswer, screen),
+
     loadCapture: () => ipcRenderer.invoke(Channel.captureLoad),
     keepDraft: (kind: CaptureKind, text: string) =>
         ipcRenderer.invoke(Channel.captureDraft, { kind, text }),

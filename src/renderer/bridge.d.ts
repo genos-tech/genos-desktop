@@ -11,6 +11,8 @@ import type { PickedSound, SoundChoice } from "../shared/sound.js";
 declare global {
     interface Window {
         genosLocal: {
+            screenPictures(): Promise<string[]>;
+            answerScreen(screen: number | null): Promise<void>;
             loadCapture(): Promise<CaptureState>;
             keepDraft(kind: CaptureKind, text: string): Promise<void>;
             save(kind: CaptureKind, text: string): Promise<CaptureResult>;

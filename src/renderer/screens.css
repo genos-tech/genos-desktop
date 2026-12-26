@@ -1,0 +1,39 @@
+body {
+    display: flex;
+    flex-direction: column;
+    padding: 18px 20px;
+}
+h1 {
+    font-size: 16px;
+    margin: 0;
+}
+p {
+    margin: 4px 0 14px;
+}
+#screens {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: flex-start;
+    gap: 12px;
+    overflow: auto;
+}
+#screens button {
+    width: 252px;
+    padding: 8px;
+}
+#screens img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+    margin-bottom: 6px;
+    background: var(--bg);
+    border-radius: 4px;
+}
+footer {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 12px;
+}
