@@ -38,6 +38,11 @@ export const Channel = {
     /** Main → the Genos window's page: it is there (true), or gone in full screen (false). */
     windowStrip: "window:strip",
 
+    /** The window of screen pictures → main: what are they? */
+    screensGet: "screens:get",
+    /** The window of screen pictures → main: the number of the clicked one, or null. */
+    screensAnswer: "screens:answer",
+
     captureLoad: "capture:load",
     captureDraft: "capture:draft",
     captureSave: "capture:save",

@@ -81,6 +81,7 @@ import {
     resolveOrigin,
 } from "./security.js";
 import { retryFailedLoads } from "./retryLoad.js";
+import { createScreenPicker } from "./screenPicker.js";
 import { createScreenShare } from "./screenShare.js";
 import { createShortcut } from "./shortcut.js";
 import { createSignInController, type Notice, type SignInQuestion } from "./signInController.js";
@@ -354,6 +355,8 @@ const start = (): void => {
             signInPage.lost();
             openReady = false;
             openRequests.lost();
+            // The page that asked to share the screen is gone, and its question with it.
+            screenPicker.answer(null);
             // The new page puts its own number there.
             app.setBadgeCount(0);
         };
@@ -723,6 +726,33 @@ const start = (): void => {
         quit: () => app.quit(),
     };
 
+    const screenPicker = createScreenPicker((count, closed) => {
+        const parent = siteWindow!;
+        const columns = Math.min(count, 3);
+        const window = createLocalWindow("screens.html", {
+            width: columns * 264 + 40,
+            height: Math.ceil(count / 3) * 190 + 136,
+            useContentSize: true,
+            title: "Share your screen",
+            parent,
+            modal: true,
+        });
+        window.setMenu(null);
+        window.once("ready-to-show", () => window.show());
+        // A page that never comes must not leave a question nobody can see.
+        setTimeout(() => {
+            if (!window.isDestroyed() && !window.isVisible()) window.destroy();
+        }, REVEAL_AFTER_MS);
+        // Closing the Genos window only hides it: the question goes with it.
+        const close = () => window.destroy();
+        parent.once("hide", close);
+        window.once("closed", () => {
+            if (!parent.isDestroyed()) parent.removeListener("hide", close);
+            closed();
+        });
+        return window;
+    });
+
     const refreshTray = () => {
         tray?.setContextMenu(Menu.buildFromTemplate(trayMenu(shortcut, actions)));
     };
@@ -840,6 +870,9 @@ const start = (): void => {
             showSite();
         });
 
+        const screensOnly = () => screenPicker.window();
+        handleLocal(Channel.screensGet, screensOnly, () => screenPicker.pictures());
+        handleLocal(Channel.screensAnswer, screensOnly, (screen) => screenPicker.answer(screen));
         const settingsOnly = () => settingsWindow;
         handleLocal(Channel.settingsGet, settingsOnly, appSettings);
         handleLocal(Channel.settingsSetNotifications, settingsOnly, (on) => {
@@ -922,8 +955,16 @@ const start = (): void => {
             screens: () =>
                 desktopCapturer.getSources({
                     types: ["screen"],
-                    thumbnailSize: { width: 0, height: 0 },
+                    // A still picture of each screen, for the window that shows them.
+                    thumbnailSize: isMac ? { width: 0, height: 0 } : { width: 480, height: 270 },
                 }),
+            pickScreen: isMac
+                ? undefined
+                : async (screens) => {
+                      if (!siteWindow) return null;
+                      showSite();
+                      return screenPicker.pick(screens);
+                  },
             choose: async (question) => {
                 if (!siteWindow) return question.cancelId;
                 showSite();

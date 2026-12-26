@@ -41,6 +41,8 @@ export const createScreenShare = <Source extends { id: string; name: string }>(o
     /** The top frame of the Genos window. */
     siteFrame: () => Frame;
     screens: () => Promise<Source[]>;
+    /** Asks with a picture of each screen, where the app shows them; for two screens or more. */
+    pickScreen?: (screens: Source[]) => Promise<number | null>;
     choose: (question: ScreenQuestion) => Promise<number>;
 }) => {
     let asking = false;
@@ -53,6 +55,11 @@ export const createScreenShare = <Source extends { id: string; name: string }>(o
         }
         const screens = await options.screens();
         if (!screens.length) return false;
+        if (screens.length > 1 && options.pickScreen) {
+            const picked = await options.pickScreen(screens);
+            chosen = picked === null ? undefined : screens[picked];
+            return !!chosen;
+        }
         chosen = screens[await options.choose(screenQuestion(screens.length, false))];
         return !!chosen;
     };

@@ -15,7 +15,8 @@ const TYPES: Record<string, string> = {
     png: "image/png",
 };
 
-const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'";
+const csp = (images: string) =>
+    `default-src 'none'; script-src 'self'; style-src 'self'; img-src ${images}`;
 
 /** Only these names are served; anything else is not found. */
 /** What the Genos window itself may show of the app's own pages. */
@@ -35,6 +36,9 @@ export const LOCAL_FILES = [
     "capture.css",
     "settings.html",
     "settings.js",
+    "screens.css",
+    "screens.html",
+    "screens.js",
 ];
 
 export const serveLocalPages = (session: Session, files: readonly string[]): void => {
@@ -46,7 +50,8 @@ export const serveLocalPages = (session: Session, files: readonly string[]): voi
         return new Response(new Uint8Array(body), {
             headers: {
                 "content-type": TYPES[name.split(".").pop() ?? ""] ?? "application/octet-stream",
-                "content-security-policy": CSP,
+                // The pictures of the screens are handed to their page as data: addresses.
+                "content-security-policy": csp(name === "screens.html" ? "'self' data:" : "'self'"),
                 "x-content-type-options": "nosniff",
             },
         });

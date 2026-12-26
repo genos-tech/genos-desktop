@@ -134,4 +134,43 @@ describe("screen share", () => {
         answer(0);
         expect(await first).toBe(true);
     });
+
+    it.each([
+        ["the screen whose picture was clicked", 1, { video: screens[1] }],
+        ["nothing on Cancel", null, null],
+        ["nothing for a number that is no screen", 7, null],
+    ])("with two screens, gives %s", async (_name, choice, expected) => {
+        const shown: unknown[] = [];
+        const share = createScreenShare({
+            origin,
+            systemPicker: false,
+            siteFrame: () => top,
+            screens: async () => screens,
+            choose: async () => expect.fail("asked with buttons"),
+            pickScreen: async (found) => {
+                shown.push(found);
+                return choice;
+            },
+        });
+        expect(await share.permit()).toBe(expected !== null);
+        expect(shown).toEqual([screens]);
+        let streams: unknown;
+        share.give(
+            { frame: top, securityOrigin: origin, videoRequested: true },
+            (given) => (streams = given)
+        );
+        expect(streams).toEqual(expected);
+    });
+
+    it("asks with buttons when there is one screen", async () => {
+        const share = createScreenShare({
+            origin,
+            systemPicker: false,
+            siteFrame: () => top,
+            screens: async () => screens.slice(0, 1),
+            choose: async () => 0,
+            pickScreen: async () => expect.fail("showed pictures"),
+        });
+        expect(await share.permit()).toBe(true);
+    });
 });

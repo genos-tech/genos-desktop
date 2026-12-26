@@ -25,7 +25,7 @@ await build({
 });
 await build({
     ...common,
-    entryPoints: ["capture", "settings", "offline", "update"].map(
+    entryPoints: ["capture", "settings", "offline", "update", "screens"].map(
         (name) => `src/renderer/${name}.ts`
     ),
     outdir: "dist/renderer",
@@ -40,6 +40,8 @@ for (const file of [
     "offline.html",
     "update.html",
     "pages.css",
+    "screens.css",
+    "screens.html",
     "settings.html",
 ]) {
     await cp(`src/renderer/${file}`, `dist/renderer/${file}`);
