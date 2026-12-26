@@ -115,6 +115,8 @@ const RETRY_URL = localUrl("retry");
 const CHECK_UPDATE_URL = localUrl("check-update");
 const GET_UPDATE_URL = localUrl("get-update");
 const UPDATE_CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
+/** Long enough for Windows to have made the taskbar button of a window that just showed. */
+const TASKBAR_BUTTON_MS = 1000;
 
 const isMac = process.platform === "darwin";
 
@@ -434,9 +436,12 @@ const start = (): void => {
             }
         });
         window.on("closed", () => (siteWindow = null));
-        // Windows drops the mark of a taskbar button that goes away with a closed window.
+        // A closed window loses its taskbar button, and Windows makes the new one a moment after
+        // the window shows: the number is put there now, and once more when the button is there.
         window.on("show", () => {
-            if (unread) markUnread();
+            if (!unread) return;
+            markTaskbar();
+            setTimeout(markTaskbar, TASKBAR_BUTTON_MS);
         });
 
         const pageGone = () => {
@@ -866,7 +871,10 @@ const start = (): void => {
     });
 
     const refreshTray = () => {
-        tray?.setContextMenu(Menu.buildFromTemplate(trayMenu(shortcut, actions, menuUpdate())));
+        const count = process.platform === "darwin" ? 0 : unread;
+        tray?.setContextMenu(
+            Menu.buildFromTemplate(trayMenu(shortcut, actions, menuUpdate(), count))
+        );
     };
 
     const createTray = () => {
@@ -879,7 +887,7 @@ const start = (): void => {
               : "logo.png";
         let icon = nativeImage.createFromPath(fromApp("assets", picture));
         if (isMac) icon.setTemplateImage(true);
-        else icon = icon.resize({ width: 32, height: 32 });
+        else if (process.platform === "linux") icon = icon.resize({ width: 32, height: 32 });
         trayPicture = icon;
         tray = new Tray(icon);
         tray.setToolTip("Genos");
@@ -898,27 +906,31 @@ const start = (): void => {
     const toImage = ({ width, height, data }: Bitmap, scaleFactor = 1) =>
         nativeImage.createFromBitmap(data, { width, height, scaleFactor });
 
+    /** The number on the taskbar button, which Windows has and nothing else here does. */
+    const markTaskbar = () => {
+        if (process.platform !== "win32" || !siteWindow) return;
+        const picture = unread ? toImage(countBadge(unread), 2) : null;
+        siteWindow.setOverlayIcon(picture, unread ? `${unread} unread` : "");
+    };
+
     /**
      * Windows and Linux show no number on the app's icon by themselves (a Mac does, in the Dock;
-     * some Linux docks do). The icon by the clock gets a dot, and on Windows the taskbar button
-     * gets the number.
+     * some Linux docks do). The icon by the clock gets a dot, its menu and tooltip say how many
+     * (Ubuntu shows no tooltip), and on Windows the taskbar button gets the number.
      */
     const markUnread = () => {
         if (process.platform === "darwin") return;
-        const words = unread ? `${unread} unread` : "";
-        if (process.platform === "win32" && siteWindow) {
-            siteWindow.setOverlayIcon(unread ? toImage(countBadge(unread), 2) : null, words);
-        }
+        markTaskbar();
         if (!tray || !trayPicture) return;
-        tray.setToolTip(unread ? `Genos: ${words}` : "Genos");
+        tray.setToolTip(unread ? `Genos: ${unread} unread` : "Genos");
+        refreshTray();
         if (trayMarked === unread > 0) return;
         trayMarked = unread > 0;
-        const { width, height } = trayPicture.getSize();
-        tray.setImage(
-            trayMarked
-                ? toImage(withDot({ width, height, data: trayPicture.toBitmap() }))
-                : trayPicture
-        );
+        if (!trayMarked) return tray.setImage(trayPicture);
+        // The .ico of Windows has its own small pictures, so it is resized for the dot only.
+        const small = trayPicture.resize({ width: 32, height: 32 });
+        const { width, height } = small.getSize();
+        tray.setImage(toImage(withDot({ width, height, data: small.toBitmap() })));
     };
 
     const showUnread = (count: number) => {
@@ -1289,7 +1301,7 @@ const start = (): void => {
                     openSettings,
                     showSite,
                     shortcutState,
-                    trayMenu: () => trayMenu(shortcut, actions),
+                    trayMenu: () => trayMenu(shortcut, actions, null, unread),
                 },
             });
         }

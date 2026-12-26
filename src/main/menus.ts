@@ -24,9 +24,15 @@ const restartItem = (actions: MenuActions): MenuItemConstructorOptions => ({
 export const trayMenu = (
     shortcut: { current: string; registered: boolean },
     actions: MenuActions,
-    update: MenuUpdate = null
+    update: MenuUpdate = null,
+    /** Named beside "Open Genos" on Windows and Linux, where the icon has no number of its own. */
+    unread = 0
 ): MenuItemConstructorOptions[] => [
-    { id: "open", label: "Open Genos", click: () => actions.openGenos() },
+    {
+        id: "open",
+        label: unread ? `Open Genos (${unread} unread)` : "Open Genos",
+        click: () => actions.openGenos(),
+    },
     {
         id: "capture",
         label: "Quick capture",

@@ -109,8 +109,7 @@ export type ShortcutChange = ShortcutState & { error?: "invalid" | "taken" };
 
 export type AppSettings = ShortcutState & {
     notifications: boolean;
-    /** Null where the app cannot set it. */
-    startAtLogin: boolean | null;
+    startAtLogin: boolean;
     /** Null where the app cannot choose it (it can on a Mac). */
     sound: SoundState | null;
     /** Null on a Mac, where the system asks and keeps the answer. */

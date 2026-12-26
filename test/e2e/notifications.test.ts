@@ -89,8 +89,17 @@ test("on Windows and Linux an unread number marks the icon by the clock and the 
             count
         );
 
+    // Ubuntu shows no tooltip: the menu says it too.
+    const menu = () =>
+        app.evaluate(
+            () =>
+                (
+                    globalThis as unknown as { genosTest: { trayMenu(): { label?: string }[] } }
+                ).genosTest.trayMenu()[0]!.label
+        );
     await setUnread(3);
     await expect.poll(async () => (await seen()).tips).toEqual(["Genos: 3 unread"]);
+    expect(await menu()).toBe("Open Genos (3 unread)");
     await setUnread(12);
     await expect.poll(async () => (await seen()).tips.at(-1)).toBe("Genos: 12 unread");
     // The dot was put there once, not again for the second number.

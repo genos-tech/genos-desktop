@@ -136,8 +136,7 @@ const options = (next: AppSettings) => {
     if (next.sound) soundOptions(next.sound);
     document.querySelector<HTMLElement>("#media-row")!.hidden = next.media === null;
     if (next.media) media.value = next.media;
-    document.querySelector<HTMLElement>("#login-row")!.hidden = next.startAtLogin === null;
-    login.checked = next.startAtLogin === true;
+    login.checked = next.startAtLogin;
     notifications.checked = next.notifications;
 };
 

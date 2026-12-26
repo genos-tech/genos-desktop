@@ -70,8 +70,8 @@ The same app, with these differences:
 - The quick capture keys are **Ctrl+Shift+Alt+G** on Windows (Windows reads Ctrl+Alt as AltGr,
   which types a character on some keyboards) and **Ctrl+Alt+G** on Linux. On Linux with Wayland the
   system asks the first time whether the app may have them.
-- **Unread messages:** the icon by the clock gets a red dot, and its tooltip says how many. On
-  Windows the taskbar button shows the number too; some Linux docks show one.
+- **Unread messages:** the icon by the clock gets a red dot, and its menu and tooltip say how
+  many. On Windows the taskbar button shows the number too; some Linux docks show one.
 - **Start Genos when you log in** writes `~/.config/autostart/dev.genosai.desktop.desktop` on
   Linux. Uninstalling leaves that file; the desktop skips it once the app is gone.
 - No choice of the notification sound.
