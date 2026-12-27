@@ -55,6 +55,9 @@ running keeps what it has).
   and a click shares that one. Enter and Escape share nothing; with the keyboard, Tab to a picture
   and press Space. The pictures are shown in that window only and are dropped when it closes.
 - Closing the window does not end a call: the app keeps running. Leave the huddle, or quit Genos.
+- **Back and forward:** History > Back and Forward (⌘\[ and ⌘\]), or a swipe on the trackpad when
+  **System Settings > Trackpad > More Gestures > Swipe between pages** uses three fingers, or two
+  or three. Two-finger swiping alone does not move between pages.
 
 ![Choosing a screen](docs/screenshots/screens-light.png)
 
