@@ -4,6 +4,7 @@
  */
 import { contextBridge, ipcRenderer, webFrame } from "electron";
 
+import { PASSKEYS_SWITCH } from "../shared/passkeys.js";
 import { Channel } from "../shared/protocol.js";
 import {
     WINDOW_STRIP_HEIGHT,
@@ -142,6 +143,9 @@ if (origin && window.location.origin === origin && window.top === window) {
     });
 
     contextBridge.exposeInMainWorld("genosDesktop", {
+        /** Whether the page's own passkey requests get a sheet here. Not there in an older app. */
+        passkeys: process.argv.includes(PASSKEYS_SWITCH),
+
         /**
          * Raises a notification with the sound the person chose in the app. `tag` replaces an
          * earlier one with the same tag, as in a browser.
