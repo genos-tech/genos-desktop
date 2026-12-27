@@ -20,6 +20,7 @@
         "format": "prettier --write .",
         "test": "vitest run",
         "test:app": "npm run build && playwright test",
+        "notification-cases": "node scripts/notification-cases.mjs",
         "audit": "node scripts/audit.mjs",
         "package": "npm run build && electron-forge package",
         "make": "npm run build && electron-forge make"
