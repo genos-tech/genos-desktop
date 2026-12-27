@@ -19,7 +19,7 @@ export const BUILT_IN_SOUNDS = [
 export type BuiltInSound = (typeof BUILT_IN_SOUNDS)[number]["id"];
 
 /** What plays for a person who never chose. */
-export const DEFAULT_SOUND: BuiltInSound = "genos-rise";
+export const DEFAULT_SOUND: BuiltInSound = "genos-wood";
 
 /** "system" is the computer's normal notification sound; "own" is a file the person chose. */
 export type SoundChoice = "system" | "none" | "own" | BuiltInSound;

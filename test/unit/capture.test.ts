@@ -177,7 +177,7 @@ describe("files on disk", () => {
             shortcut: DEFAULT_SHORTCUT,
             media: "ask",
             notifications: true,
-            sound: "genos-rise",
+            sound: "genos-wood",
             chosenSound: null,
             ownSoundName: null,
             askedToMove: false,

@@ -93,7 +93,7 @@ test("a built-in sound is chosen, heard once, played by notifications and kept",
 
     let settings = await openSettings(app);
     const list = () => settings.getByLabel("Sound");
-    await expect(list()).toHaveValue("genos-rise");
+    await expect(list()).toHaveValue("genos-wood");
     await list().selectOption({ label: "Chime" });
     await expect(settings.getByRole("status")).toHaveText("✓ Saved");
     await expect.poll(() => played(settings)).toEqual([1]);
@@ -135,11 +135,11 @@ test("who never chose gets the Genos sound, in the list and with notifications",
     const site = await startFakeSite();
     const app = await start(site.origin, newDataDir(), folders().sounds);
     const settings = await openSettings(app);
-    await expect(settings.getByLabel("Sound").locator("option:checked")).toHaveText("Genos Rise");
+    await expect(settings.getByLabel("Sound").locator("option:checked")).toHaveText("Genos Wood");
     await notify(await pageFor(app, "/workspace"), { title: "first" });
     await expect
         .poll(() => raised(app))
-        .toMatchObject([{ title: "first", silent: false, sound: "genos-rise.wav" }]);
+        .toMatchObject([{ title: "first", silent: false, sound: "genos-wood.wav" }]);
     await app.close();
     site.close();
 });
