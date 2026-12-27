@@ -168,6 +168,13 @@ Passkeys are not suggested in the email field, and a password manager that does 
 are (Touch ID or its password) each time is refused by Genos: Electron does not pass on yet that the
 check is required ([electron #56080](https://github.com/electron/electron/issues/56080)).
 
+## Notifications
+
+Every notification of Genos is in one list that genos-api owns. `test/unit/notificationCases.test.ts`
+sends each one the Mac app shows through the bridge and the main process.
+`npm run notification-cases` copies the list here, and CI fails when the copy is old. To change a
+case: the README of genos-api, "Notifications".
+
 ## Notification sound
 
 In **Settings > Sound**: the Mac's normal sound, a Genos sound (Genos Rise is the default), Chime,
