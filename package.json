@@ -1,7 +1,7 @@
 {
     "name": "genos-desktop",
     "productName": "Genos",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "The Genos desktop app",
     "private": true,
     "license": "UNLICENSED",
