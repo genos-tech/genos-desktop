@@ -60,6 +60,7 @@ import {
 import { createMacReturn, loadAuthSession } from "./macReturn.js";
 import { createMediaAccess } from "./mediaAccess.js";
 import { appMenu, trayMenu, type MenuActions } from "./menus.js";
+import { onSwipe } from "./swipe.js";
 import { createNotifier } from "./notifier.js";
 import { canUsePasskeys } from "./passkeys.js";
 import { fromApp } from "./paths.js";
@@ -474,6 +475,8 @@ const start = (): void => {
             }
         });
         window.on("closed", () => (siteWindow = null));
+        // Only a Mac sends this: the trackpad's swipe between pages.
+        window.on("swipe", (_event, direction) => onSwipe(direction, actions));
         // A closed window loses its taskbar button, and Windows makes the new one a moment after
         // the window shows: the number is put there now, and once more when the button is there.
         window.on("show", () => {
