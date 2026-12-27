@@ -81,6 +81,10 @@ jobs:
                   codesign --verify --deep --strict --verbose=2 "$APP"
                   codesign -dv --verbose=4 "$APP" 2>&1 | grep -E "Identifier|Signature|flags"
                   lipo -archs "$APP/Contents/MacOS/Genos"
+            - name: Check that the sign-in window's helper is there, for both processors
+              run: |
+                  helper="$APP/Contents/Resources/app.asar.unpacked/dist/native/auth-session.node"
+                  lipo -archs "$helper" | grep -w arm64 | grep -w x86_64
             - name: Check that sign-in links are registered for the app
               run: >
                   plutil -extract CFBundleURLTypes json -o - "$APP/Contents/Info.plist" |

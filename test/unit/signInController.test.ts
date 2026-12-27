@@ -180,7 +180,7 @@ describe("coming back from the browser", () => {
     });
 
     it("finishes a connect on the connections page", async () => {
-        t.controller.beginConnect("github");
+        await t.controller.beginConnect("github");
         expect(t.controller.openConnect("https://evil.example/")).toBe(false);
         t.notices.length = 0;
         expect(t.controller.openConnect(`${api}/api/v2/oauth/app/github_app/start/?ticket=t`)).toBe(
@@ -196,7 +196,7 @@ describe("coming back from the browser", () => {
     });
 
     const connect = async () => {
-        t.controller.beginConnect("github");
+        await t.controller.beginConnect("github");
         t.controller.openConnect(`${api}/api/v2/oauth/app/github/start/?ticket=t`);
         return `${APP_REDIRECT_URI}?code=${code}&state=${"2".padEnd(43, "r")}`;
     };
@@ -218,9 +218,9 @@ describe("coming back from the browser", () => {
         expect(t.notices.at(-1)!.message).toBe("Genos could not confirm the connection.");
     });
 
-    it("says so when the link for a connect cannot be opened", () => {
+    it("says so when the link for a connect cannot be opened", async () => {
         t.browser.opens = false;
-        t.controller.beginConnect("google");
+        await t.controller.beginConnect("google");
         const link = `${api}/api/v2/oauth/app/google/start/?ticket=t`;
         expect(t.controller.openConnect(link)).toBe(false);
         expect(t.notices.map((n) => n.message)).toEqual(["Genos could not open your browser."]);

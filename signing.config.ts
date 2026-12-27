@@ -6,7 +6,8 @@
  * - GENOS_SIGN_IDENTITY: which certificate in the keychain (its fingerprint).
  * - GENOS_KEYCHAIN: that keychain.
  * - APPLE_API_KEY_FILE, APPLE_API_KEY_ID, APPLE_API_ISSUER_ID: Apple's check (notarization).
- * - GENOS_PROVISIONING_PROFILE: a Developer ID profile that lets genosai.dev links open the app.
+ * - GENOS_PROVISIONING_PROFILE: a Developer ID profile with Associated Domains. With it, genosai.dev
+ *   links open the app, and a sign-in comes back over https (src/main/macReturn.ts).
  * - GENOS_SIGN_TEST=1: a certificate made for the update test, which Apple has never seen.
  */
 const ENTITLEMENTS = "build/mac";

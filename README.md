@@ -138,6 +138,19 @@ session.
 Signing in and connecting work from the app. If Genos has app sign-in switched off, the buttons say
 that they are coming; use email and password then.
 
+### The safer return on a Mac
+
+A build signed with a provisioning profile, on macOS 14.4 or later, uses Apple's own sign-in window
+(`ASWebAuthenticationSession`, `src/native/authSession.mm`) and returns over
+`https://genosai.dev/oauth/app/return`. macOS hands that address only to an app that the site's
+link file names, so no other program receives the return. The window is your default browser when it
+supports this, and Safari if not.
+
+The app uses its own address form, as on Windows and Linux, when any of this is missing: the signed
+profile, macOS 14.4, or the server saying it takes the https return
+(`GET /api/v2/oauth/app/return-address/`). It does the same after the window has failed once, until
+it is started again.
+
 ## Notification sound
 
 In **Settings > Sound**: the Mac's normal sound (the default), one of the app's own (Chime, Drop,
@@ -278,7 +291,7 @@ ever in the repository.
 | `APPLE_API_KEY_P8`           | The text of an App Store Connect **team** API key (`.p8`), for notarization                                  |
 | `APPLE_API_KEY_ID`           | That key's ID                                                                                                |
 | `APPLE_API_ISSUER_ID`        | The issuer ID shown above the list of team keys                                                              |
-| `MACOS_PROVISIONING_PROFILE` | Optional, base64: a Developer ID profile with Associated Domains, so that genosai.dev links can open the app |
+| `MACOS_PROVISIONING_PROFILE` | Optional, base64: a Developer ID profile with Associated Domains, for genosai.dev links and the https return |
 
 Without the certificate the build is unsigned and says so; without the API key it is signed but not
 notarized. Either way no release is drafted.

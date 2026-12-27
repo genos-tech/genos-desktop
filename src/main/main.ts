@@ -56,6 +56,7 @@ import {
     OFFLINE_FILES,
     serveLocalPages,
 } from "./localPages.js";
+import { createMacReturn, loadAuthSession } from "./macReturn.js";
 import { createMediaAccess } from "./mediaAccess.js";
 import { appMenu, trayMenu, type MenuActions } from "./menus.js";
 import { createNotifier } from "./notifier.js";
@@ -86,6 +87,7 @@ import {
     isTrustedSender,
     resolveApiOrigin,
     resolveOrigin,
+    MAC_RETURN_URI,
 } from "./security.js";
 import { retryFailedLoads } from "./retryLoad.js";
 import { createScreenPicker } from "./screenPicker.js";
@@ -129,6 +131,8 @@ const log = (what: string) => console.log(`genos-desktop: ${what}`);
 
 /** Set when the app is built (scripts/build.mjs): empty in every build that cannot update itself. */
 declare const __GENOS_UPDATE_FEED__: string;
+/** True in a build signed with a provisioning profile, which the https return needs (MIP-4061). */
+declare const __GENOS_MAC_RETURN__: boolean;
 
 /** Late enough that the app has started, and that a test run of the app has ended. */
 const FIRST_AUTO_UPDATE_MS = 60_000;
@@ -210,12 +214,32 @@ const start = (): void => {
         return response;
     };
 
+    const macReturn = createMacReturn({
+        session:
+            isMac && app.isPackaged && __GENOS_MAC_RETURN__
+                ? loadAuthSession(join(app.getAppPath(), "dist/native/auth-session.node"), log)
+                : null,
+        fetchAddress: async () => {
+            const response = await net.fetch(`${apiOrigin}/api/v2/oauth/app/return-address/`, {
+                credentials: "omit",
+                signal: AbortSignal.timeout(5000),
+            });
+            return response.ok ? ((await response.json()) as { mac?: unknown }).mac : null;
+        },
+        anchor: () => (siteWindow ? siteWindow.getNativeWindowHandle() : null),
+        ended: (how) => void signIn.windowEnded(how),
+        log,
+    });
+
     const signIn = createSignInController({
         apiOrigin,
+        macReturn,
         flow: createAppSignIn({
             apiOrigin,
-            open: (url) => {
+            open: (url, redirectUri) => {
                 if (!isSafeExternalUrl(url) || !mayOpenExternal()) return false;
+                if (redirectUri === MAC_RETURN_URI) return macReturn.open(url);
+                macReturn.close();
                 void shell.openExternal(url);
                 return true;
             },

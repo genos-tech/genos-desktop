@@ -70,6 +70,9 @@ jobs:
                   if [[ -n "$GENOS_SIGN_IDENTITY" ]]; then
                     codesign -dv "$app" 2>&1 | grep -q "TeamIdentifier=HN92WGGGN3"
                     codesign -d --entitlements - "$app"
+                    # The hardened runtime loads native code of the same team only.
+                    codesign -dv "$app/Contents/Resources/app.asar.unpacked/dist/native/auth-session.node" 2>&1 |
+                      grep -q "TeamIdentifier=HN92WGGGN3"
                   fi
                   if [[ -n "$GENOS_NOTARIZED" ]]; then
                     xcrun stapler validate "$app"

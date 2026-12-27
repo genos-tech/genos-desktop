@@ -187,10 +187,16 @@ export const createRateLimit = (limit: number, windowMs: number, now = () => Dat
 
 // ---------------------------------------------------------------- sign-in through the browser
 
-/** The one address the browser may come back to, the same as on the server. */
+/** The address the browser comes back to, the same as on the server. */
 export const APP_SCHEME = "dev.genosai.desktop";
 export const APP_REDIRECT_URI = `${APP_SCHEME}:/oauth`;
 export const APP_CLIENT_ID = "desktop";
+/**
+ * The Mac app's return over https (MIP-4061), the same as on the server and the site. Only Apple's
+ * sign-in window brings it here: macOS gives it to no other app.
+ */
+export const MAC_RETURN_URI = "https://genosai.dev/oauth/app/return";
+export type ReturnAddress = typeof APP_REDIRECT_URI | typeof MAC_RETURN_URI;
 
 /** What the server makes: a one-time code is 43 characters. */
 const CODE = /^[A-Za-z0-9_-]{43}$/;
@@ -247,8 +253,11 @@ export type AppReturn = { code: string; state: string } | { error: "access_denie
  * What the browser handed back to the app. Anyone on the computer can open such an address, so
  * nothing in it is trusted: the shape is exact, and the caller checks the state.
  */
-export const parseAppReturn = (url: string): AppReturn | null => {
-    if (!url.startsWith(`${APP_REDIRECT_URI}?`)) return null;
+export const parseAppReturn = (
+    url: string,
+    address: ReturnAddress = APP_REDIRECT_URI
+): AppReturn | null => {
+    if (!url.startsWith(`${address}?`)) return null;
     const parsed = parse(url);
     if (!parsed || parsed.hash) return null;
     const names = [...parsed.searchParams.keys()].sort().join(",");

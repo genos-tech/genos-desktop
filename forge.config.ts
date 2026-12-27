@@ -44,7 +44,8 @@ const config: ForgeConfig = {
         },
         ...(signing ? { osxSign: signing.osxSign } : {}),
         ...(signing?.osxNotarize ? { osxNotarize: signing.osxNotarize } : {}),
-        asar: true,
+        // Native code cannot be loaded from inside the archive (src/native, Mac only).
+        asar: { unpack: "*.node" },
         ignore: (path: string) => path !== "" && !SHIPPED.test(path),
     },
     makers: [
