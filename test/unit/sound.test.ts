@@ -9,7 +9,7 @@ import { createNotifier, type ShownNotification } from "../../src/main/notifier.
 import { createSounds } from "../../src/main/sounds.js";
 import { createStore } from "../../src/main/store.js";
 import { parseNotification } from "../../src/main/validate.js";
-import { BUILT_IN_SOUNDS, MAX_SOUND_SECONDS } from "../../src/shared/sound.js";
+import { BUILT_IN_SOUNDS, DEFAULT_SOUND, MAX_SOUND_SECONDS } from "../../src/shared/sound.js";
 import { encodeWav, isPlayableWav } from "../../src/shared/wav.js";
 
 const ASSETS = join(import.meta.dirname, "..", "..", "assets", "sounds");
@@ -62,7 +62,8 @@ describe("what macOS is asked to play", () => {
     it("is nothing special for the normal sound, and the file's name for a built-in one", () => {
         const { sounds, listed } = setUp();
         expect(sounds.nameFor("system")).toBeUndefined();
-        expect(sounds.nameFor("chime")).toBe("genos-chime.wav");
+        expect(sounds.nameFor("chime")).toBe("classic-chime.wav");
+        expect(sounds.nameFor("genos-rise")).toBe("genos-rise.wav");
         expect(listed()).toEqual([]);
     });
 
@@ -133,17 +134,45 @@ describe("what macOS is asked to play", () => {
 });
 
 describe("the choice", () => {
-    it("is kept, and anything unknown means the normal sound", () => {
+    const stored = (content: string) => {
         const directory = mkdtempSync(join(tmpdir(), "genos-desktop-test-"));
+        writeFileSync(join(directory, "settings.json"), content);
+        return createStore(directory);
+    };
+
+    it("is the Genos default until one is made, also after other settings are saved", () => {
+        const directory = mkdtempSync(join(tmpdir(), "genos-desktop-test-"));
+        expect(createStore(directory).settings().sound).toBe(DEFAULT_SOUND);
+        createStore(directory).saveSettings({ notifications: false });
+        expect(createStore(directory).settings().chosenSound).toBeNull();
+        expect(readFileSync(join(directory, "settings.json"), "utf8")).not.toContain("genos-");
+    });
+
+    it("is kept, also the computer's normal sound", () => {
+        const directory = mkdtempSync(join(tmpdir(), "genos-desktop-test-"));
+        createStore(directory).saveSettings({ sound: "system" });
+        createStore(directory).saveSettings({ notifications: false });
         expect(createStore(directory).settings().sound).toBe("system");
         createStore(directory).saveSettings({ sound: "own", ownSoundName: "bell.mp3" });
         expect(createStore(directory).settings()).toMatchObject({
             sound: "own",
             ownSoundName: "bell.mp3",
         });
-        writeFileSync(join(directory, "settings.json"), '{"sound":"../etc","ownSoundName":7}');
-        expect(createStore(directory).settings()).toMatchObject({
-            sound: "system",
+    });
+
+    it("of an earlier app stays, and its normal sound, written for everyone, counts as none", () => {
+        for (const sound of ["chime", "none", "own"]) {
+            expect(stored(`{"sound":"${sound}"}`).settings().sound).toBe(sound);
+        }
+        expect(stored('{"sound":"system"}').settings().sound).toBe(DEFAULT_SOUND);
+        const store = stored('{"sound":"drop"}');
+        store.saveSettings({ notifications: true });
+        expect(store.settings().sound).toBe("drop");
+    });
+
+    it("counts as none when it is nothing known", () => {
+        expect(stored('{"chosenSound":"../etc","ownSoundName":7}').settings()).toMatchObject({
+            sound: DEFAULT_SOUND,
             ownSoundName: null,
         });
     });
@@ -212,10 +241,10 @@ describe("notifications with a sound", () => {
         at(2000);
         send("d");
         expect(shown.map(({ silent, sound }) => [silent, sound])).toEqual([
-            [false, "genos-chime.wav"],
+            [false, "classic-chime.wav"],
             [true, undefined],
             [true, undefined],
-            [false, "genos-chime.wav"],
+            [false, "classic-chime.wav"],
         ]);
     });
 

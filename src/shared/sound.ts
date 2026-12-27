@@ -1,13 +1,25 @@
 /** The notification sound a person can choose. */
 
-/** Made by scripts/make-sounds.mjs; in a packaged app they lie where macOS looks for sounds. */
+/**
+ * The Genos sounds are made by scripts/make-notification-sounds.py, the other three by
+ * scripts/make-sounds.mjs. In a packaged app they lie where macOS looks for sounds.
+ */
 export const BUILT_IN_SOUNDS = [
-    { id: "chime", label: "Chime", file: "genos-chime.wav" },
-    { id: "drop", label: "Drop", file: "genos-drop.wav" },
-    { id: "knock", label: "Knock", file: "genos-knock.wav" },
+    { id: "genos-rise", label: "Genos Rise", file: "genos-rise.wav" },
+    { id: "genos-bloom", label: "Genos Bloom", file: "genos-bloom.wav" },
+    { id: "genos-drop", label: "Genos Drop", file: "genos-drop.wav" },
+    { id: "genos-wood", label: "Genos Wood", file: "genos-wood.wav" },
+    { id: "genos-glass", label: "Genos Glass", file: "genos-glass.wav" },
+    { id: "genos-spark", label: "Genos Spark", file: "genos-spark.wav" },
+    { id: "chime", label: "Chime", file: "classic-chime.wav" },
+    { id: "drop", label: "Drop", file: "classic-drop.wav" },
+    { id: "knock", label: "Knock", file: "classic-knock.wav" },
 ] as const;
 
 export type BuiltInSound = (typeof BUILT_IN_SOUNDS)[number]["id"];
+
+/** What plays for a person who never chose. */
+export const DEFAULT_SOUND: BuiltInSound = "genos-rise";
 
 /** "system" is the computer's normal notification sound; "own" is a file the person chose. */
 export type SoundChoice = "system" | "none" | "own" | BuiltInSound;
