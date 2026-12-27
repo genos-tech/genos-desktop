@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The app alone, when a Developer ID profile is given: genosai.dev links open in it. -->
+<!-- The app alone, when a Developer ID profile is given: genosai.dev links open in it, and a
+     sign-in can come back to it over https (webcredentials, MIP-4061). -->
 <plist version="1.0">
     <dict>
         <key>com.apple.security.cs.allow-jit</key>
@@ -12,6 +13,7 @@
         <key>com.apple.developer.associated-domains</key>
         <array>
             <string>applinks:genosai.dev</string>
+            <string>webcredentials:genosai.dev</string>
         </array>
     </dict>
 </plist>

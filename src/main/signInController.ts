@@ -3,7 +3,14 @@
  * and the way back. The rules are in appSignIn.ts; the page does the swap.
  */
 import type { AppSignIn, Finished, Kind } from "./appSignIn.js";
-import { parseLoginStart, type ConnectProvider, type Provider } from "./security.js";
+import type { MacReturn, WindowEnd } from "./macReturn.js";
+import {
+    APP_REDIRECT_URI,
+    parseLoginStart,
+    type ConnectProvider,
+    type Provider,
+    type ReturnAddress,
+} from "./security.js";
 import type { SignInAnswer } from "./validate.js";
 
 export type SignInQuestion =
@@ -44,11 +51,16 @@ export const createSignInController = (options: {
     show: () => void;
     /** The workspace path the window shows, or null. */
     currentPath: () => string | null;
+    /** Apple's sign-in window, on a Mac that can use it (MIP-4061). */
+    macReturn?: Pick<MacReturn, "address" | "close">;
 }) => {
-    const { apiOrigin, flow, ask, notify, unavailable, load, show, currentPath } = options;
+    const { apiOrigin, flow, ask, notify, unavailable, load, show, currentPath, macReturn } =
+        options;
     let waiting: AbortController | null = null;
     let starting = false;
     let connecting: ConnectProvider | null = null;
+    /** The sign-in under way, to start it again in the browser. Null for a connect. */
+    let login: ReturnType<typeof parseLoginStart> = null;
 
     const stopWaiting = () => {
         waiting?.abort();
@@ -77,20 +89,37 @@ export const createSignInController = (options: {
             detail: "Check your connection and try again.",
         });
 
+    const returnAddress = async (): Promise<ReturnAddress> =>
+        (await macReturn?.address()) ?? APP_REDIRECT_URI;
+
+    /** Starts it, with the https return where that works and else with the app's own address. */
+    const startLogin = async (wanted: NonNullable<typeof login>): Promise<boolean> => {
+        const address = await returnAddress();
+        if (flow.startLogin(wanted, address)) return true;
+        return address !== APP_REDIRECT_URI && flow.startLogin(wanted);
+    };
+
+    const couldNotOpen = () =>
+        void notify({
+            message: "Genos could not open your browser.",
+            detail: "Try again in a moment.",
+        });
+
     const failurePath = (reason: string) => `/oauth/success?error=${encodeURIComponent(reason)}`;
     const successPath = (next: string) => `/oauth/success#next=${encodeURIComponent(next)}`;
 
     return {
         /** The page is on its way to a provider sign-in, which this window must not do. */
         async providerPage(url: string): Promise<void> {
-            const login = parseLoginStart(url, apiOrigin);
-            if (!login) return unavailable();
+            const wanted = parseLoginStart(url, apiOrigin);
+            if (!wanted) return unavailable();
             if (starting) return;
             starting = true;
             try {
                 const answer = await ask({ step: "check" }, CHECK_MS);
                 if (answer?.ok) {
-                    if (flow.startLogin(login)) wait("login", login.provider);
+                    login = wanted;
+                    if (await startLogin(wanted)) wait("login", wanted.provider);
                     else couldNotStart();
                 } else if (answer?.reason === "failed") {
                     couldNotStart();
@@ -103,27 +132,39 @@ export const createSignInController = (options: {
         },
 
         /** "Connect Google" or "Connect GitHub": what the page needs to get a link. */
-        beginConnect(provider: ConnectProvider) {
+        async beginConnect(provider: ConnectProvider) {
             stopWaiting();
+            macReturn?.close();
             connecting = provider;
-            return flow.beginConnect(provider);
+            login = null;
+            return flow.beginConnect(provider, await returnAddress());
         },
 
         /** The page has the server's link: open it in the browser. */
         openConnect(url: unknown): boolean {
             if (!connecting) return false;
             if (!flow.openConnect(url)) {
-                void notify({
-                    message: "Genos could not open your browser.",
-                    detail: "Try again in a moment.",
-                });
+                couldNotOpen();
                 return false;
             }
             wait("connect", connecting);
             return true;
         },
 
-        /** The browser came back to the app's own address. */
+        /** Apple's sign-in window is gone. */
+        async windowEnded(how: WindowEnd): Promise<void> {
+            if (typeof how === "object") return this.returned(how.url);
+            stopWaiting();
+            if (how === "cancelled") return flow.forget();
+            // The window does not work here. A sign-in goes on in the browser; a connect's link
+            // holds the https address already, so it is pressed again.
+            if (login && flow.startLogin(login)) return wait("login", login.provider);
+            flow.forget();
+            if (login) couldNotStart();
+            else couldNotOpen();
+        },
+
+        /** The browser came back, to the app's own address or through Apple's window. */
         async returned(url: string): Promise<void> {
             const done = flow.finish(url);
             if (!done) return;

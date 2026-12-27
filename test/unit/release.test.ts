@@ -88,6 +88,18 @@ describe("signing", () => {
         });
     });
 
+    it("asks for both of the site's domains in the build that carries a profile", () => {
+        // applinks: the site's links open the app. webcredentials: a sign-in can come back to it
+        // over https (MIP-4061). Neither is granted without the profile.
+        const links = readFileSync("build/mac/links.entitlements.plist", "utf8");
+        for (const domain of ["applinks:genosai.dev", "webcredentials:genosai.dev"]) {
+            expect(links).toContain(`<string>${domain}</string>`);
+        }
+        expect(readFileSync("build/mac/app.entitlements.plist", "utf8")).not.toContain(
+            "associated-domains"
+        );
+    });
+
     it("never sends the update test's own certificate to Apple", () => {
         expect(macSigning({ ...signed, GENOS_SIGN_TEST: "1" })!.osxNotarize).toBeUndefined();
     });

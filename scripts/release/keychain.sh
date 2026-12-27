@@ -37,6 +37,8 @@ if [[ -n "${MACOS_PROVISIONING_PROFILE:-}" ]]; then
     profile="$RUNNER_TEMP/genos.provisionprofile"
     printf '%s' "$MACOS_PROVISIONING_PROFILE" | base64 --decode > "$profile"
     echo "GENOS_PROVISIONING_PROFILE=$profile" >> "$GITHUB_ENV"
+else
+    echo "::notice title=No provisioning profile::genosai.dev links do not open this app, and a sign-in returns through the app's own address form."
 fi
 
 if [[ -z "${APPLE_API_KEY_P8:-}" || -z "${APPLE_API_KEY_ID:-}" || -z "${APPLE_API_ISSUER_ID:-}" ]]; then

@@ -2,6 +2,8 @@
 import { cp, mkdir, rm } from "node:fs/promises";
 import { build } from "esbuild";
 
+import { buildNative } from "./build-native.mjs";
+
 await rm("dist", { recursive: true, force: true });
 
 const common = { bundle: true, target: "es2023", logLevel: "warning", sourcemap: false };
@@ -15,7 +17,11 @@ await build({
     external: ["electron"],
     // Where a build that can update itself looks. Empty for every build but a release that Apple
     // has checked, and the update test (src/main/autoUpdate.ts).
-    define: { __GENOS_UPDATE_FEED__: JSON.stringify(process.env.GENOS_UPDATE_FEED ?? "") },
+    define: {
+        __GENOS_UPDATE_FEED__: JSON.stringify(process.env.GENOS_UPDATE_FEED ?? ""),
+        // Only a build signed with a provisioning profile may use the https return (macReturn.ts).
+        __GENOS_MAC_RETURN__: JSON.stringify(!!process.env.GENOS_PROVISIONING_PROFILE),
+    },
 });
 await build({
     ...common,
@@ -50,3 +56,4 @@ for (const file of [
     await cp(`src/renderer/${file}`, `dist/renderer/${file}`);
 }
 await cp("assets/logo.png", "dist/renderer/logo.png");
+buildNative();
