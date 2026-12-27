@@ -60,6 +60,7 @@ test("the Genos page gets a few functions, and no frame or other page gets any",
             Object.keys((window as unknown as { genosDesktop: object }).genosDesktop)
         )
     ).toEqual([
+        "passkeys",
         "notify",
         "onOpen",
         "onSignIn",

@@ -35,6 +35,7 @@ import {
     type SoundState,
     type SoundTest,
 } from "../shared/protocol.js";
+import { PASSKEYS_SWITCH } from "../shared/passkeys.js";
 import { WINDOW_STRIP_FRAME, WINDOW_STRIP_SWITCH } from "../shared/windowStrip.js";
 import {
     isSoundChoice,
@@ -60,6 +61,7 @@ import { createMacReturn, loadAuthSession } from "./macReturn.js";
 import { createMediaAccess } from "./mediaAccess.js";
 import { appMenu, trayMenu, type MenuActions } from "./menus.js";
 import { createNotifier } from "./notifier.js";
+import { canUsePasskeys } from "./passkeys.js";
 import { fromApp } from "./paths.js";
 import {
     HIDDEN_SWITCH,
@@ -131,7 +133,7 @@ const log = (what: string) => console.log(`genos-desktop: ${what}`);
 
 /** Set when the app is built (scripts/build.mjs): empty in every build that cannot update itself. */
 declare const __GENOS_UPDATE_FEED__: string;
-/** True in a build signed with a provisioning profile, which the https return needs (MIP-4061). */
+/** True in a build signed with a provisioning profile, which the https return and passkeys need. */
 declare const __GENOS_MAC_RETURN__: boolean;
 
 /** Late enough that the app has started, and that a test run of the app has ended. */
@@ -143,6 +145,14 @@ const start = (): void => {
     const home = `${origin}/workspace`;
     const store = createStore(app.getPath("userData"));
     const mayOpenExternal = createRateLimit(5, 10_000);
+
+    const passkeys = canUsePasskeys({
+        platform: process.platform,
+        isPackaged: app.isPackaged,
+        hasProfile: __GENOS_MAC_RETURN__,
+        systemVersion: process.getSystemVersion(),
+    });
+    if (passkeys) app.configureWebAuthn({ platformPasskeys: true });
 
     let siteWindow: BrowserWindow | null = null;
     let captureWindow: BrowserWindow | null = null;
@@ -416,7 +426,11 @@ const start = (): void => {
                 preload: fromApp("dist", "preload", "site.cjs"),
                 partition: SITE_PARTITION,
                 isPackaged: app.isPackaged,
-                args: [`--genos-origin=${origin}`, ...(isMac ? [WINDOW_STRIP_SWITCH] : [])],
+                args: [
+                    `--genos-origin=${origin}`,
+                    ...(isMac ? [WINDOW_STRIP_SWITCH] : []),
+                    ...(passkeys ? [PASSKEYS_SWITCH] : []),
+                ],
             }),
         });
         siteWindow = window;
