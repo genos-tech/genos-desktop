@@ -4,14 +4,17 @@ import { dirname, join } from "node:path";
 
 import { DEFAULT_SHORTCUT, isValidAccelerator } from "../shared/accelerator.js";
 import { isMediaAnswer, type Draft, type MediaAnswer } from "../shared/protocol.js";
-import { isSoundChoice, type SoundChoice } from "../shared/sound.js";
+import { DEFAULT_SOUND, isSoundChoice, type SoundChoice } from "../shared/sound.js";
 import { parseDraft } from "./validate.js";
 
 export type Bounds = { width: number; height: number; x?: number; y?: number };
 export type Settings = {
     shortcut: string;
     notifications: boolean;
+    /** What plays: the chosen sound, or the app's default. */
     sound: SoundChoice;
+    /** Null while the person never chose, so that a later default reaches them too. */
+    chosenSound: SoundChoice | null;
     /** The name of the file the person chose as their own sound, to show it. */
     ownSoundName: string | null;
     media: MediaAnswer;
@@ -48,6 +51,12 @@ const parseBounds = (value: unknown): Bounds | undefined => {
     return bounds;
 };
 
+/** A file from before `chosenSound` has "system" for everyone, chosen or not. */
+const chosenSound = (value: Record<string, unknown> | null): SoundChoice | null => {
+    if (isSoundChoice(value?.chosenSound)) return value.chosenSound;
+    return isSoundChoice(value?.sound) && value.sound !== "system" ? value.sound : null;
+};
+
 export const createStore = (directory: string) => {
     const settingsFile = join(directory, "settings.json");
     const draftFile = join(directory, "quick-capture-draft.json");
@@ -55,10 +64,12 @@ export const createStore = (directory: string) => {
     return {
         settings(): Settings {
             const value = read(settingsFile) as Partial<Settings> | null;
+            const chosen = chosenSound(value);
             return {
                 shortcut: isValidAccelerator(value?.shortcut) ? value.shortcut : DEFAULT_SHORTCUT,
                 notifications: value?.notifications !== false,
-                sound: isSoundChoice(value?.sound) ? value.sound : "system",
+                sound: chosen ?? DEFAULT_SOUND,
+                chosenSound: chosen,
                 ownSoundName:
                     typeof value?.ownSoundName === "string"
                         ? value.ownSoundName.slice(0, 200)
@@ -69,7 +80,13 @@ export const createStore = (directory: string) => {
             };
         },
         saveSettings(change: Partial<Settings>): void {
-            write(settingsFile, { ...this.settings(), ...change });
+            const next = { ...this.settings(), ...change };
+            // Only a choice is written down: `sound` also holds the default.
+            write(settingsFile, {
+                ...next,
+                sound: undefined,
+                chosenSound: change.sound ?? next.chosenSound,
+            });
         },
         draft(): Draft {
             return parseDraft(read(draftFile)) ?? { kind: "todo", text: "" };

@@ -80,5 +80,5 @@ const SOUNDS = {
 const folder = join(import.meta.dirname, "..", "assets", "sounds");
 mkdirSync(folder, { recursive: true });
 for (const [name, samples] of Object.entries(SOUNDS)) {
-    writeFileSync(join(folder, `genos-${name}.wav`), wav(samples));
+    writeFileSync(join(folder, `classic-${name}.wav`), wav(samples));
 }

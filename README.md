@@ -153,15 +153,18 @@ it is started again.
 
 ## Notification sound
 
-In **Settings > Sound**: the Mac's normal sound (the default), one of the app's own (Chime, Drop,
-Knock), no sound, or a file of yours. Choosing one plays it once. A burst of messages is heard once:
-at most one sound in two seconds.
+In **Settings > Sound**: the Mac's normal sound, a Genos sound (Genos Rise is the default), Chime,
+Drop, Knock, no sound, or a file of yours. Choosing one plays it once. A burst of messages is heard
+once: at most one sound in two seconds.
 
 macOS plays the sound together with the notification, so Do Not Disturb and the other Focus modes
 hold back both, and **System Settings > Notifications > Genos** still turns sounds off.
 
-- The app's own sounds are plain tones computed by `scripts/make-sounds.mjs`; nothing is recorded or
-  taken from another product.
+- The app's own sounds are computed by `scripts/make-notification-sounds.py` (the Genos sounds, the
+  same as in the phone app) and `scripts/make-sounds.mjs` (the other three); nothing is recorded or
+  taken from another product. The list and the default are in `src/shared/sound.ts`.
+- The default counts until you choose. An earlier app wrote "the Mac's normal sound" down for
+  everyone, so that one setting is not told apart from no choice and now plays the default.
 - A file of yours is picked in the system's file dialog: WAV, MP3, M4A, AAC, OGG or FLAC, at most
   10 seconds and 5 MB. The app keeps a WAV copy of it in its data folder. It is not uploaded.
 - macOS finds a sound only by name, in the app or in `~/Library/Sounds`. So while your own sound is
