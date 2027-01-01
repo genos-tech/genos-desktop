@@ -52,6 +52,8 @@ search: it only looks at the words on the page in front of you.
 The bar is a view of its own over the window (`src/main/findBar.ts`), so its text is never a match,
 and it wears the theme chosen in Genos. A sign-out forgets what was typed.
 
+![Find on the page, on a Mac](docs/screenshots/find-light.png)
+
 **Long lists are searched only as far as they are drawn**, as in a browser. Genos draws only the
 rows near the screen:
 
