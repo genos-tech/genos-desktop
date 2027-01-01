@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Find on this page</title>
+        <link rel="stylesheet" href="base.css" />
+        <link rel="stylesheet" href="find.css" />
+    </head>
+    <body role="search">
+        <input
+            id="text"
+            type="text"
+            aria-label="Find on this page"
+            placeholder="Find on this page"
+            autocomplete="off"
+            spellcheck="false"
+        />
+        <span id="count" class="muted" role="status"></span>
+        <button type="button" id="previous" aria-label="Previous match" title="Previous match">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 10 8 5.5l4.5 4.5" /></svg>
+        </button>
+        <button type="button" id="next" aria-label="Next match" title="Next match">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" /></svg>
+        </button>
+        <button type="button" id="close" aria-label="Close" title="Close (Esc)">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" /></svg>
+        </button>
+        <script src="find.js"></script>
+    </body>
+</html>

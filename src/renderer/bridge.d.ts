@@ -3,7 +3,9 @@ import type {
     CaptureKind,
     CaptureResult,
     CaptureState,
+    FindCount,
     MediaAnswer,
+    PageTheme,
     ShortcutChange,
     SoundTest,
 } from "../shared/protocol.js";
@@ -14,6 +16,12 @@ declare global {
         genosLocal: {
             screenPictures(): Promise<string[]>;
             answerScreen(screen: number | null): Promise<void>;
+            find(text: string): void;
+            findStep(forward: boolean): void;
+            findClose(): void;
+            onFindShown(callback: (theme: PageTheme | null) => void): void;
+            onFindCount(callback: (count: FindCount | null) => void): void;
+            onFindTheme(callback: (theme: PageTheme | null) => void): void;
             loadCapture(): Promise<CaptureState>;
             keepDraft(kind: CaptureKind, text: string): Promise<void>;
             save(kind: CaptureKind, text: string): Promise<CaptureResult>;

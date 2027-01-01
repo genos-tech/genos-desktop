@@ -5,7 +5,7 @@
 import { contextBridge, ipcRenderer, webFrame } from "electron";
 
 import { PASSKEYS_SWITCH } from "../shared/passkeys.js";
-import { Channel } from "../shared/protocol.js";
+import { Channel, THEME_MARK } from "../shared/protocol.js";
 import {
     WINDOW_STRIP_HEIGHT,
     WINDOW_STRIP_HEIGHT_NAME,
@@ -53,6 +53,23 @@ type Account = { name?: unknown; email?: unknown };
 type SignInAnswer = { ok: boolean; reason?: string; account?: Account };
 type SignInHandler = (question: Record<string, unknown>) => Promise<SignInAnswer>;
 type ConnectRequest = (params: Record<string, unknown>) => Promise<string | null>;
+
+// The theme chosen in Genos, told to the app so that its find bar wears the same one.
+if (typeof document !== "undefined" && window.top === window && window.location.origin === origin) {
+    document.addEventListener(
+        "DOMContentLoaded",
+        () => {
+            const html = document.documentElement;
+            const tell = () => {
+                const theme = html.getAttribute(THEME_MARK);
+                if (theme) ipcRenderer.send(Channel.siteTheme, theme);
+            };
+            new MutationObserver(tell).observe(html, { attributeFilter: [THEME_MARK] });
+            tell();
+        },
+        { once: true }
+    );
+}
 
 /** What each notification does when it is clicked. Old ones only bring the app forward. */
 const clicks = new Map<string, () => void>();

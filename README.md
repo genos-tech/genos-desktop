@@ -12,6 +12,8 @@ ships. On top of that:
 - **Quick capture** from any program: press the keys (**Cmd+Option+G**, changeable), type, press
   Enter. It saves a to-do, or a note to My Notes. If saving fails, the app says why and keeps what
   you typed, also after a restart.
+- **Find on the page** (**Cmd+F**, Ctrl+F on Windows and Linux), as in a browser: see
+  [Find on the page](#find-on-the-page).
 - **A menu bar icon**: open Genos, quick capture, settings, quit.
 - **Settings**: the quick capture keys, start Genos when you log in (it then waits in the menu
   bar), notifications on or off, and on a Mac the notification sound.
@@ -39,6 +41,23 @@ CI keeps the built app as a workflow artifact for 14 days.
    **Open Anyway** next to Genos, and confirm.
 4. macOS may ask to let Genos use its "Genos Safe Storage" key in the keychain. That key encrypts
    the saved sign-in. A new build may ask again.
+
+## Find on the page
+
+**Cmd+F** (Ctrl+F on Windows and Linux), or **Edit > Find…**, opens a small bar at the top right.
+Matches are highlighted and counted. **Enter** and **Shift+Enter**, or **Cmd+G** and
+**Shift+Cmd+G**, go to the next and the previous one. **Esc** closes it. This is not Genos's own
+search: it only looks at the words on the page in front of you.
+
+The bar is a view of its own over the window (`src/main/findBar.ts`), so its text is never a match,
+and it wears the theme chosen in Genos. A sign-out forgets what was typed.
+
+**Long lists are searched only as far as they are drawn**, as in a browser. Genos draws only the
+rows near the screen:
+
+- **Activity and the chat list:** the rows on screen. Scroll, then press Enter again.
+- **Messages in a chat:** the screen and a little above and below it. Next walks further and the
+  count grows. Older messages that are not loaded yet are not searched.
 
 ## Huddles
 

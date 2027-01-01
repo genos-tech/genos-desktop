@@ -47,7 +47,7 @@ describe("every window", () => {
         const main = sources("src/main")
             .map(([, text]) => text)
             .join("\n");
-        const windows = main.match(/new BrowserWindow\(/g) ?? [];
+        const windows = main.match(/new (BrowserWindow|WebContentsView)\(/g) ?? [];
         const preferences = main.match(/webPreferences: windowPreferences\(/g) ?? [];
         expect(windows.length).toBeGreaterThan(0);
         expect(preferences.length).toBe(windows.length);
@@ -112,6 +112,8 @@ describe("menus", () => {
         settings: () => {},
         back: () => {},
         forward: () => {},
+        find: () => {},
+        findNext: () => {},
         quit: () => {},
         checkForUpdates: () => {},
         restartToUpdate: () => {},
