@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 
 import { startFakeSite } from "./fakeSite.js";
-import { launch, newDataDir, pageFor } from "./launch.js";
+import { isShown, launch, newDataDir, pageFor } from "./launch.js";
 
 const isMac = process.platform === "darwin";
 const PRETEND = isMac ? [] : ["-r", "./test/e2e/pretendMac.cjs"];
@@ -19,6 +19,9 @@ const start = async (switches: string[] = []) => {
     app = await launch(site.origin, newDataDir(), {}, switches);
     genos = await pageFor(app, "/workspace");
     await expect.poll(() => menu("find")).toBe(true);
+    // The page can have loaded before its window is on the screen, and Find does nothing in a
+    // window that is not: a click made too early is lost.
+    await expect.poll(() => isShown(app, "/workspace"), { timeout: 20_000 }).toBe(true);
     // Twelve of the word, and one in another case.
     await genos.evaluate(() => {
         const list = document.createElement("ul");
@@ -73,7 +76,8 @@ test.beforeEach(async () => {
 });
 
 test.afterEach(async () => {
-    await app.close();
+    // None yet in a test skipped before it starts one, which is the first after a failure.
+    await app?.close();
     site.close();
 });
 
