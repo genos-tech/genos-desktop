@@ -11,6 +11,7 @@ import {
     globalShortcut,
     ipcMain,
     Menu,
+    MenuItem,
     nativeImage,
     nativeTheme,
     net,
@@ -20,6 +21,7 @@ import {
     session,
     shell,
     Tray,
+    WebContentsView,
     type IpcMainEvent,
     type IpcMainInvokeEvent,
     type WebContents,
@@ -31,12 +33,19 @@ import {
     isMediaAnswer,
     type AppSettings,
     type CaptureState,
+    isPageTheme,
+    MAX_FIND_LENGTH,
+    type PageTheme,
     type ShortcutState,
     type SoundState,
     type SoundTest,
 } from "../shared/protocol.js";
 import { PASSKEYS_SWITCH } from "../shared/passkeys.js";
-import { WINDOW_STRIP_FRAME, WINDOW_STRIP_SWITCH } from "../shared/windowStrip.js";
+import {
+    WINDOW_STRIP_FRAME,
+    WINDOW_STRIP_HEIGHT,
+    WINDOW_STRIP_SWITCH,
+} from "../shared/windowStrip.js";
 import {
     isSoundChoice,
     MAX_SOUND_SOURCE_BYTES,
@@ -49,6 +58,7 @@ import { autostartFile, createAutostart } from "./autostart.js";
 import { countBadge, withDot, type Bitmap } from "./badge.js";
 import { createCapture } from "./capture.js";
 import { addContextMenu } from "./contextMenu.js";
+import { createFindBar } from "./findBar.js";
 import {
     LOCAL_FILES,
     LOCAL_ORIGIN,
@@ -59,7 +69,7 @@ import {
 } from "./localPages.js";
 import { createMacReturn, loadAuthSession } from "./macReturn.js";
 import { createMediaAccess } from "./mediaAccess.js";
-import { appMenu, trayMenu, type MenuActions } from "./menus.js";
+import { appMenu, findItems, trayMenu, type MenuActions } from "./menus.js";
 import { onSwipe } from "./swipe.js";
 import { createNotifier } from "./notifier.js";
 import { canUsePasskeys } from "./passkeys.js";
@@ -158,6 +168,9 @@ const start = (): void => {
     let siteWindow: BrowserWindow | null = null;
     let captureWindow: BrowserWindow | null = null;
     let settingsWindow: BrowserWindow | null = null;
+    let findBar: ReturnType<typeof createFindBar> | null = null;
+    /** The theme chosen in Genos, which the computer's may differ from. */
+    let siteTheme: PageTheme | null = null;
     let tray: Tray | null = null;
     let pageReady = false;
     let signInReady = false;
@@ -436,6 +449,11 @@ const start = (): void => {
         });
         siteWindow = window;
         const contents = window.webContents;
+        findBar = createFindBar(window, {
+            view: createFindView,
+            top: () => (isMac && !window.isFullScreen() ? WINDOW_STRIP_HEIGHT : 0),
+            theme: () => siteTheme,
+        });
 
         if (isMac) {
             // Full screen has no window buttons, so no strip either.
@@ -474,7 +492,10 @@ const start = (): void => {
                 window.hide();
             }
         });
-        window.on("closed", () => (siteWindow = null));
+        window.on("closed", () => {
+            siteWindow = null;
+            findBar = null;
+        });
         // Only a Mac sends this: the trackpad's swipe between pages.
         window.on("swipe", (_event, direction) => onSwipe(direction, actions));
         // A closed window loses its taskbar button, and Windows makes the new one a moment after
@@ -492,6 +513,9 @@ const start = (): void => {
             signInPage.lost();
             openReady = false;
             openRequests.lost();
+            // What was found went with the page.
+            findBar?.close();
+            siteTheme = null;
             // The page that asked to share the screen is gone, and its question with it.
             screenPicker.answer(null);
             // The new page puts its own number there.
@@ -590,6 +614,34 @@ const start = (): void => {
         loadSite(window, first);
         firstPage = null;
         return window;
+    };
+
+    // ---------------------------------------------------------------- find on the page
+
+    const createFindView = () => {
+        const view = new WebContentsView({
+            webPreferences: windowPreferences({
+                preload: fromApp("dist", "preload", "local.cjs"),
+                partition: LOCAL_PARTITION,
+                isPackaged: app.isPackaged,
+            }),
+        });
+        view.setBackgroundColor("#00000000");
+        const load = () => {
+            if (!view.webContents.isDestroyed()) {
+                void view.webContents.loadURL(localUrl("find.html"));
+            }
+        };
+        retryFailedLoads(view.webContents, load);
+        load();
+        return view;
+    };
+
+    /** The Genos window's bar, unless the person is in another of the app's windows. */
+    const findInSite = () => {
+        if (!siteWindow?.isVisible()) return null;
+        const focused = BrowserWindow.getFocusedWindow();
+        return focused && focused !== siteWindow ? null : findBar;
     };
 
     // ---------------------------------------------------------------- quick capture
@@ -871,17 +923,20 @@ const start = (): void => {
         settings: openSettings,
         back: () => siteWindow?.webContents.navigationHistory.goBack(),
         forward: () => siteWindow?.webContents.navigationHistory.goForward(),
+        find: () => findInSite()?.open(),
+        findNext: (forward) => findInSite()?.step(forward),
         quit: () => app.quit(),
         checkForUpdates: () => autoUpdate?.check(true),
         restartToUpdate: () => autoUpdate?.restart(),
     };
 
     const refreshMenu = () => {
-        Menu.setApplicationMenu(
-            Menu.buildFromTemplate(
-                appMenu({ isMac, isPackaged: app.isPackaged, update: menuUpdate() }, actions)
-            )
+        const menu = Menu.buildFromTemplate(
+            appMenu({ isMac, isPackaged: app.isPackaged, update: menuUpdate() }, actions)
         );
+        const edit = menu.items.find((item) => item.role?.toLowerCase() === "editmenu");
+        for (const item of findItems(actions)) edit?.submenu?.append(new MenuItem(item));
+        Menu.setApplicationMenu(menu);
     };
 
     const screenPicker = createScreenPicker((count, closed) => {
@@ -982,7 +1037,10 @@ const start = (): void => {
 
     // ---------------------------------------------------------------- messages from windows
 
-    const senderOf = (event: IpcMainEvent | IpcMainInvokeEvent, window: BrowserWindow | null) => ({
+    const senderOf = (
+        event: IpcMainEvent | IpcMainInvokeEvent,
+        window: { webContents: WebContents } | null
+    ) => ({
         fromExpectedWindow: !!window && event.sender === window.webContents,
         isMainFrame: !!event.senderFrame && event.senderFrame === event.sender.mainFrame,
         frameOrigin: event.senderFrame?.origin,
@@ -1054,6 +1112,29 @@ const start = (): void => {
         ipcMain.handle(Channel.siteConnectOpen, (event, url: unknown) => {
             if (!fromSite(event)) throw new Error("Refused");
             return signIn.openConnect(url);
+        });
+
+        ipcMain.on(Channel.siteTheme, (event, theme: unknown) => {
+            if (!fromSite(event) || !isPageTheme(theme)) return;
+            siteTheme = theme;
+            findBar?.theme();
+        });
+        const fromFind = (event: IpcMainEvent) => {
+            const contents = findBar?.contents();
+            return isTrustedSender(
+                senderOf(event, contents ? { webContents: contents } : null),
+                LOCAL_ORIGIN
+            );
+        };
+        ipcMain.on(Channel.findQuery, (event, text: unknown) => {
+            if (!fromFind(event) || typeof text !== "string") return;
+            findBar?.search(text.slice(0, MAX_FIND_LENGTH));
+        });
+        ipcMain.on(Channel.findStep, (event, forward: unknown) => {
+            if (fromFind(event)) findBar?.step(forward !== false);
+        });
+        ipcMain.on(Channel.findClose, (event) => {
+            if (fromFind(event)) findBar?.close();
         });
 
         const captureOnly = () => captureWindow;
@@ -1236,6 +1317,7 @@ const start = (): void => {
         // and the browser's copies of files that were opened.
         const leaveNothing = () => {
             store.saveDraft({ kind: "todo", text: "" });
+            findBar?.forget();
             void site.clearCache().catch(() => log("the cache could not be cleared"));
         };
         site.cookies.on("changed", (_event, cookie, cause, removed) => {

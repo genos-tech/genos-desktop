@@ -7,6 +7,19 @@ contextBridge.exposeInMainWorld("genosLocal", {
     screenPictures: () => ipcRenderer.invoke(Channel.screensGet),
     answerScreen: (screen: number | null) => ipcRenderer.invoke(Channel.screensAnswer, screen),
 
+    find: (text: string) => ipcRenderer.send(Channel.findQuery, text),
+    findStep: (forward: boolean) => ipcRenderer.send(Channel.findStep, forward),
+    findClose: () => ipcRenderer.send(Channel.findClose),
+    onFindShown: (callback: (theme: unknown) => void) => {
+        ipcRenderer.on(Channel.findShown, (_event, theme) => callback(theme));
+    },
+    onFindCount: (callback: (count: unknown) => void) => {
+        ipcRenderer.on(Channel.findCount, (_event, count) => callback(count));
+    },
+    onFindTheme: (callback: (theme: unknown) => void) => {
+        ipcRenderer.on(Channel.findTheme, (_event, theme) => callback(theme));
+    },
+
     loadCapture: () => ipcRenderer.invoke(Channel.captureLoad),
     keepDraft: (kind: CaptureKind, text: string) =>
         ipcRenderer.invoke(Channel.captureDraft, { kind, text }),

@@ -6,6 +6,8 @@ export type MenuActions = {
     settings(): void;
     back(): void;
     forward(): void;
+    find(): void;
+    findNext(forward: boolean): void;
     quit(): void;
     checkForUpdates(): void;
     restartToUpdate(): void;
@@ -49,6 +51,24 @@ export const trayMenu = (
     { type: "separator" },
     ...(update?.ready ? [restartItem(actions)] : []),
     { id: "quit", label: "Quit Genos", click: () => actions.quit() },
+];
+
+/** Added to the Edit menu, whose own items are Electron's. */
+export const findItems = (actions: MenuActions): MenuItemConstructorOptions[] => [
+    { type: "separator" },
+    { id: "find", label: "Find…", accelerator: "CommandOrControl+F", click: () => actions.find() },
+    {
+        id: "find-next",
+        label: "Find Next",
+        accelerator: "CommandOrControl+G",
+        click: () => actions.findNext(true),
+    },
+    {
+        id: "find-previous",
+        label: "Find Previous",
+        accelerator: "Shift+CommandOrControl+G",
+        click: () => actions.findNext(false),
+    },
 ];
 
 /** The application menu. Without an Edit menu a Mac app cannot copy or paste with the keyboard. */

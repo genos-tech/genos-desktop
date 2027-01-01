@@ -34,6 +34,13 @@ export const Channel = {
     siteNotifyClicked: "site:notify-clicked",
 
     /** The Genos window's page → main: is the strip with the window buttons there? */
+    siteTheme: "site:theme",
+    findQuery: "find:query",
+    findStep: "find:step",
+    findClose: "find:close",
+    findShown: "find:shown",
+    findCount: "find:count",
+    findTheme: "find:theme",
     windowStripAsk: "window:strip-ask",
     /** Main → the Genos window's page: it is there (true), or gone in full screen (false). */
     windowStrip: "window:strip",
@@ -129,3 +136,12 @@ export type SoundState = {
 
 /** A test notification with the computer's normal sound: what came of it. */
 export type SoundTest = "shown" | "failed" | "off";
+
+/** The theme a Genos page says it wears, on its <html>. */
+export const THEME_MARK = "data-joy-color-scheme";
+export type PageTheme = "light" | "dark";
+export const isPageTheme = (value: unknown): value is PageTheme =>
+    value === "light" || value === "dark";
+
+export type FindCount = { current: number; total: number };
+export const MAX_FIND_LENGTH = 500;

@@ -1,0 +1,66 @@
+/* The bar wears the theme of the Genos page under it, which may differ from the computer's. */
+:root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #ffffff;
+    --fg: #1c1b22;
+    --muted: #5d5a6b;
+    --line: #dcd9e6;
+    --field: #f7f5fc;
+    --accent: #6d28d9;
+    --bad: #b91c1c;
+}
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #17161c;
+    --fg: #eceaf3;
+    --muted: #aaa6ba;
+    --line: #38354a;
+    --field: #211f2a;
+    --accent: #b794f6;
+    --bad: #f87171;
+}
+body {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 6px 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    user-select: none;
+}
+input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    color: var(--fg);
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 4px 8px;
+}
+#count {
+    min-width: 72px;
+    padding: 0 4px;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+#count.bad {
+    color: var(--bad);
+}
+button {
+    display: flex;
+    padding: 6px;
+    background: none;
+    border-color: transparent;
+}
+svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
