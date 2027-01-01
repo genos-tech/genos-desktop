@@ -51,6 +51,7 @@
         "electron-winstaller@5.4.4": false
     },
     "overrides": {
-        "tar": "8.1.12"
+        "tar": "8.2.3",
+        "glob@14": "15.0.19"
     }
 }
