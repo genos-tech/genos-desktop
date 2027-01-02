@@ -1414,17 +1414,17 @@
       ],
       "words": {
         "message": {
-          "title": "Claude made a change",
+          "title": "Claude set WEB-7 to In progress",
           "text": "Fix the login page",
           "opens": "/workspace/tasks/project/900201/task/900101"
         },
         "card": {
-          "title": "Claude changed the status of WEB-7",
+          "title": "Claude set WEB-7 to In progress",
           "text": "Fix the login page",
           "opens": "/workspace/tasks/project/900201/task/900101"
         },
         "phone": {
-          "title": "Claude changed the status of WEB-7",
+          "title": "Claude set WEB-7 to In progress",
           "text": "Fix the login page",
           "opens": "/workspace/tasks/project/900201/task/900101"
         }
@@ -1580,17 +1580,17 @@
       ],
       "words": {
         "message": {
-          "title": "Claude set milestone WEB-8 to ",
+          "title": "Claude set milestone WEB-8 to In progress",
           "text": "Launch",
           "opens": "/workspace/tasks/project/900201/milestone/900401"
         },
         "card": {
-          "title": "Claude changed the status of WEB-8",
+          "title": "Claude set WEB-8 to In progress",
           "text": "Launch",
           "opens": "/workspace/tasks/project/900201/milestone/900401"
         },
         "phone": {
-          "title": "Claude changed the status of WEB-8",
+          "title": "Claude set WEB-8 to In progress",
           "text": "Launch",
           "opens": "/workspace/tasks/project/900201/milestone/900401"
         }
