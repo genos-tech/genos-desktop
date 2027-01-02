@@ -800,12 +800,12 @@
       {"event": "activity.created", "data": {"id": "00000000-0000-4000-8000-000000001001", "activityType": 6, "recipientUserId": "00000000-0000-4000-8000-000000000001", "teamId": "00000000-0000-4000-8000-000000000011", "channelId": null, "channelKind": null, "messageId": null, "surfaceType": 10, "actor": {"userId": "00000000-0000-4000-8000-000000000001", "userName": "Mika", "userEmail": "mika@example.com", "avatarImgPath": null, "isSystemUser": false}, "message": null, "meta": {"aiApp": true, "app": "Claude Code", "credentialKind": "oauth", "tool": "tool", "verb": "created", "kind": "task", "count": 1, "items": [{"kind": "task", "id": 900101, "taskId": 900101, "projectId": 900201, "displayId": "WEB-7", "title": "Fix the login page", "url": "/workspace/tasks/project/900201/task/900101"}], "appFamily": "claude", "url": "/workspace/tasks/project/900201/task/900101", "projectId": 900201, "taskId": 900101}, "isRead": false, "tsCreated": "2027-01-04T09:00:00Z"}}
     ],
     "push": [
-      {"title": "Claude created task WEB-7", "body": "Fix the login page", "url": "/workspace/tasks/project/900201/task/900101", "tag": "ai_app_task_created:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
+      {"title": "Claude created a task", "body": "Fix the login page", "url": "/workspace/tasks/project/900201/task/900101", "tag": "ai_app_task_created:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
     ],
     "push_while_in_genos": [],
     "handed_to_mac_app": [],
     "phone": [
-      {"title": "Claude created task WEB-7", "subtitle": "", "body": "Fix the login page", "url": "/workspace/tasks/project/900201/task/900101", "category": "ai_app_task_created", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
+      {"title": "Claude created a task", "subtitle": "", "body": "Fix the login page", "url": "/workspace/tasks/project/900201/task/900101", "category": "ai_app_task_created", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
     ],
     "email": []
   },
@@ -856,12 +856,12 @@
       {"event": "activity.created", "data": {"id": "00000000-0000-4000-8000-000000001001", "activityType": 6, "recipientUserId": "00000000-0000-4000-8000-000000000001", "teamId": "00000000-0000-4000-8000-000000000011", "channelId": null, "channelKind": null, "messageId": null, "surfaceType": 10, "actor": {"userId": "00000000-0000-4000-8000-000000000001", "userName": "Mika", "userEmail": "mika@example.com", "avatarImgPath": null, "isSystemUser": false}, "message": null, "meta": {"aiApp": true, "app": "Claude Code", "credentialKind": "oauth", "tool": "tool", "verb": "commented", "kind": "note", "count": 1, "items": [{"kind": "note", "id": 900301, "taskId": null, "projectId": null, "title": "Ideas for spring", "url": "/workspace/notes/my/900301"}], "appFamily": "claude", "url": "/workspace/notes/my/900301"}, "isRead": false, "tsCreated": "2027-01-04T09:00:00Z"}}
     ],
     "push": [
-      {"title": "Claude commented on note Ideas for spring", "body": "Ideas for spring", "url": "/workspace/notes/my/900301", "tag": "ai_app_note_commented:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
+      {"title": "Claude commented on a note", "body": "Ideas for spring", "url": "/workspace/notes/my/900301", "tag": "ai_app_note_commented:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
     ],
     "push_while_in_genos": [],
     "handed_to_mac_app": [],
     "phone": [
-      {"title": "Claude commented on note Ideas for spring", "subtitle": "", "body": "Ideas for spring", "url": "/workspace/notes/my/900301", "category": "ai_app_note_commented", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
+      {"title": "Claude commented on a note", "subtitle": "", "body": "Ideas for spring", "url": "/workspace/notes/my/900301", "category": "ai_app_note_commented", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
     ],
     "email": []
   },
@@ -881,43 +881,43 @@
   },
   "ai_app_milestone_created.own_app": {
     "live": [
-      {"event": "activity.created", "data": {"id": "00000000-0000-4000-8000-000000001001", "activityType": 6, "recipientUserId": "00000000-0000-4000-8000-000000000001", "teamId": "00000000-0000-4000-8000-000000000011", "channelId": null, "channelKind": null, "messageId": null, "surfaceType": 10, "actor": {"userId": "00000000-0000-4000-8000-000000000001", "userName": "Mika", "userEmail": "mika@example.com", "avatarImgPath": null, "isSystemUser": false}, "message": null, "meta": {"aiApp": true, "app": "Claude Code", "credentialKind": "oauth", "tool": "tool", "verb": "created", "kind": "milestone", "count": 1, "items": [{"kind": "milestone", "id": 900401, "taskId": 900102, "projectId": 900201, "displayId": null, "title": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401"}], "appFamily": "claude", "url": "/workspace/tasks/project/900201/milestone/900401", "projectId": 900201, "taskId": 900102}, "isRead": false, "tsCreated": "2027-01-04T09:00:00Z"}}
+      {"event": "activity.created", "data": {"id": "00000000-0000-4000-8000-000000001001", "activityType": 6, "recipientUserId": "00000000-0000-4000-8000-000000000001", "teamId": "00000000-0000-4000-8000-000000000011", "channelId": null, "channelKind": null, "messageId": null, "surfaceType": 10, "actor": {"userId": "00000000-0000-4000-8000-000000000001", "userName": "Mika", "userEmail": "mika@example.com", "avatarImgPath": null, "isSystemUser": false}, "message": null, "meta": {"aiApp": true, "app": "Claude Code", "credentialKind": "oauth", "tool": "tool", "verb": "created", "kind": "milestone", "count": 1, "items": [{"kind": "milestone", "id": 900401, "taskId": 900102, "projectId": 900201, "displayId": "WEB-8", "title": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401"}], "appFamily": "claude", "url": "/workspace/tasks/project/900201/milestone/900401", "projectId": 900201, "taskId": 900102}, "isRead": false, "tsCreated": "2027-01-04T09:00:00Z"}}
     ],
     "push": [
-      {"title": "Claude created milestone Launch", "body": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401", "tag": "ai_app_milestone_created:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
+      {"title": "Claude created a milestone", "body": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401", "tag": "ai_app_milestone_created:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
     ],
     "push_while_in_genos": [],
     "handed_to_mac_app": [],
     "phone": [
-      {"title": "Claude created milestone Launch", "subtitle": "", "body": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401", "category": "ai_app_milestone_created", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
+      {"title": "Claude created a milestone", "subtitle": "", "body": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401", "category": "ai_app_milestone_created", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
     ],
     "email": []
   },
   "ai_app_milestone_status.own_app": {
     "live": [
-      {"event": "activity.created", "data": {"id": "00000000-0000-4000-8000-000000001001", "activityType": 6, "recipientUserId": "00000000-0000-4000-8000-000000000001", "teamId": "00000000-0000-4000-8000-000000000011", "channelId": null, "channelKind": null, "messageId": null, "surfaceType": 10, "actor": {"userId": "00000000-0000-4000-8000-000000000001", "userName": "Mika", "userEmail": "mika@example.com", "avatarImgPath": null, "isSystemUser": false}, "message": null, "meta": {"aiApp": true, "app": "Claude Code", "credentialKind": "oauth", "tool": "tool", "verb": "status", "kind": "milestone", "count": 1, "items": [{"kind": "milestone", "id": 900401, "taskId": 900102, "projectId": 900201, "displayId": null, "title": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401"}], "appFamily": "claude", "url": "/workspace/tasks/project/900201/milestone/900401", "projectId": 900201, "taskId": 900102}, "isRead": false, "tsCreated": "2027-01-04T09:00:00Z"}}
+      {"event": "activity.created", "data": {"id": "00000000-0000-4000-8000-000000001001", "activityType": 6, "recipientUserId": "00000000-0000-4000-8000-000000000001", "teamId": "00000000-0000-4000-8000-000000000011", "channelId": null, "channelKind": null, "messageId": null, "surfaceType": 10, "actor": {"userId": "00000000-0000-4000-8000-000000000001", "userName": "Mika", "userEmail": "mika@example.com", "avatarImgPath": null, "isSystemUser": false}, "message": null, "meta": {"aiApp": true, "app": "Claude Code", "credentialKind": "oauth", "tool": "tool", "verb": "status", "kind": "milestone", "count": 1, "items": [{"kind": "milestone", "id": 900401, "taskId": 900102, "projectId": 900201, "displayId": "WEB-8", "title": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401"}], "appFamily": "claude", "url": "/workspace/tasks/project/900201/milestone/900401", "projectId": 900201, "taskId": 900102}, "isRead": false, "tsCreated": "2027-01-04T09:00:00Z"}}
     ],
     "push": [
-      {"title": "Claude changed the status of Launch", "body": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401", "tag": "ai_app_milestone_status:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
+      {"title": "Claude changed the status of WEB-8", "body": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401", "tag": "ai_app_milestone_status:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
     ],
     "push_while_in_genos": [],
     "handed_to_mac_app": [],
     "phone": [
-      {"title": "Claude changed the status of Launch", "subtitle": "", "body": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401", "category": "ai_app_milestone_status", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
+      {"title": "Claude changed the status of WEB-8", "subtitle": "", "body": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401", "category": "ai_app_milestone_status", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
     ],
     "email": []
   },
   "ai_app_milestone_deleted.own_app": {
     "live": [
-      {"event": "activity.created", "data": {"id": "00000000-0000-4000-8000-000000001001", "activityType": 6, "recipientUserId": "00000000-0000-4000-8000-000000000001", "teamId": "00000000-0000-4000-8000-000000000011", "channelId": null, "channelKind": null, "messageId": null, "surfaceType": 10, "actor": {"userId": "00000000-0000-4000-8000-000000000001", "userName": "Mika", "userEmail": "mika@example.com", "avatarImgPath": null, "isSystemUser": false}, "message": null, "meta": {"aiApp": true, "app": "Claude Code", "credentialKind": "oauth", "tool": "tool", "verb": "deleted", "kind": "milestone", "count": 1, "items": [{"kind": "milestone", "id": 900401, "taskId": 900102, "projectId": 900201, "displayId": null, "title": "Launch", "url": ""}], "appFamily": "claude", "url": "", "projectId": 900201, "taskId": 900102}, "isRead": false, "tsCreated": "2027-01-04T09:00:00Z"}}
+      {"event": "activity.created", "data": {"id": "00000000-0000-4000-8000-000000001001", "activityType": 6, "recipientUserId": "00000000-0000-4000-8000-000000000001", "teamId": "00000000-0000-4000-8000-000000000011", "channelId": null, "channelKind": null, "messageId": null, "surfaceType": 10, "actor": {"userId": "00000000-0000-4000-8000-000000000001", "userName": "Mika", "userEmail": "mika@example.com", "avatarImgPath": null, "isSystemUser": false}, "message": null, "meta": {"aiApp": true, "app": "Claude Code", "credentialKind": "oauth", "tool": "tool", "verb": "deleted", "kind": "milestone", "count": 1, "items": [{"kind": "milestone", "id": 900401, "taskId": 900102, "projectId": 900201, "displayId": "WEB-8", "title": "Launch", "url": ""}], "appFamily": "claude", "url": "", "projectId": 900201, "taskId": 900102}, "isRead": false, "tsCreated": "2027-01-04T09:00:00Z"}}
     ],
     "push": [
-      {"title": "Claude deleted milestone Launch", "body": "Launch", "url": "/workspace/inbox/activities", "tag": "ai_app_milestone_deleted:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
+      {"title": "Claude deleted milestone WEB-8", "body": "Launch", "url": "/workspace/inbox/activities", "tag": "ai_app_milestone_deleted:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
     ],
     "push_while_in_genos": [],
     "handed_to_mac_app": [],
     "phone": [
-      {"title": "Claude deleted milestone Launch", "subtitle": "", "body": "Launch", "url": "/workspace/inbox/activities", "category": "ai_app_milestone_deleted", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
+      {"title": "Claude deleted milestone WEB-8", "subtitle": "", "body": "Launch", "url": "/workspace/inbox/activities", "category": "ai_app_milestone_deleted", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
     ],
     "email": []
   },
@@ -926,12 +926,12 @@
       {"event": "activity.created", "data": {"id": "00000000-0000-4000-8000-000000001001", "activityType": 6, "recipientUserId": "00000000-0000-4000-8000-000000000001", "teamId": "00000000-0000-4000-8000-000000000011", "channelId": null, "channelKind": null, "messageId": null, "surfaceType": 10, "actor": {"userId": "00000000-0000-4000-8000-000000000001", "userName": "Mika", "userEmail": "mika@example.com", "avatarImgPath": null, "isSystemUser": false}, "message": null, "meta": {"aiApp": true, "app": "Claude Code", "credentialKind": "oauth", "tool": "tool", "verb": "created", "kind": "note", "count": 1, "items": [{"kind": "note", "id": 900301, "taskId": null, "projectId": null, "title": "Ideas for spring", "url": "/workspace/notes/my/900301"}], "appFamily": "claude", "url": "/workspace/notes/my/900301"}, "isRead": false, "tsCreated": "2027-01-04T09:00:00Z"}}
     ],
     "push": [
-      {"title": "Claude created note Ideas for spring", "body": "Ideas for spring", "url": "/workspace/notes/my/900301", "tag": "ai_app_note_created:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
+      {"title": "Claude created a note", "body": "Ideas for spring", "url": "/workspace/notes/my/900301", "tag": "ai_app_note_created:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
     ],
     "push_while_in_genos": [],
     "handed_to_mac_app": [],
     "phone": [
-      {"title": "Claude created note Ideas for spring", "subtitle": "", "body": "Ideas for spring", "url": "/workspace/notes/my/900301", "category": "ai_app_note_created", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
+      {"title": "Claude created a note", "subtitle": "", "body": "Ideas for spring", "url": "/workspace/notes/my/900301", "category": "ai_app_note_created", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
     ],
     "email": []
   },
@@ -940,12 +940,12 @@
       {"event": "activity.created", "data": {"id": "00000000-0000-4000-8000-000000001001", "activityType": 6, "recipientUserId": "00000000-0000-4000-8000-000000000001", "teamId": "00000000-0000-4000-8000-000000000011", "channelId": null, "channelKind": null, "messageId": null, "surfaceType": 10, "actor": {"userId": "00000000-0000-4000-8000-000000000001", "userName": "Mika", "userEmail": "mika@example.com", "avatarImgPath": null, "isSystemUser": false}, "message": null, "meta": {"aiApp": true, "app": "Claude Code", "credentialKind": "oauth", "tool": "tool", "verb": "edited", "kind": "note", "count": 1, "items": [{"kind": "note", "id": 900301, "taskId": null, "projectId": null, "title": "Ideas for spring", "url": "/workspace/notes/my/900301"}], "appFamily": "claude", "url": "/workspace/notes/my/900301"}, "isRead": false, "tsCreated": "2027-01-04T09:00:00Z"}}
     ],
     "push": [
-      {"title": "Claude edited note Ideas for spring", "body": "Ideas for spring", "url": "/workspace/notes/my/900301", "tag": "ai_app_note_edited:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
+      {"title": "Claude edited a note", "body": "Ideas for spring", "url": "/workspace/notes/my/900301", "tag": "ai_app_note_edited:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
     ],
     "push_while_in_genos": [],
     "handed_to_mac_app": [],
     "phone": [
-      {"title": "Claude edited note Ideas for spring", "subtitle": "", "body": "Ideas for spring", "url": "/workspace/notes/my/900301", "category": "ai_app_note_edited", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
+      {"title": "Claude edited a note", "subtitle": "", "body": "Ideas for spring", "url": "/workspace/notes/my/900301", "category": "ai_app_note_edited", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
     ],
     "email": []
   },
@@ -954,12 +954,12 @@
       {"event": "activity.created", "data": {"id": "00000000-0000-4000-8000-000000001001", "activityType": 6, "recipientUserId": "00000000-0000-4000-8000-000000000001", "teamId": "00000000-0000-4000-8000-000000000011", "channelId": null, "channelKind": null, "messageId": null, "surfaceType": 10, "actor": {"userId": "00000000-0000-4000-8000-000000000001", "userName": "Mika", "userEmail": "mika@example.com", "avatarImgPath": null, "isSystemUser": false}, "message": null, "meta": {"aiApp": true, "app": "Claude Code", "credentialKind": "oauth", "tool": "tool", "verb": "deleted", "kind": "note", "count": 1, "items": [{"kind": "note", "id": 900301, "taskId": null, "projectId": null, "title": "Ideas for spring", "url": ""}], "appFamily": "claude", "url": ""}, "isRead": false, "tsCreated": "2027-01-04T09:00:00Z"}}
     ],
     "push": [
-      {"title": "Claude deleted note Ideas for spring", "body": "Ideas for spring", "url": "/workspace/inbox/activities", "tag": "ai_app_note_deleted:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
+      {"title": "Claude deleted a note", "body": "Ideas for spring", "url": "/workspace/inbox/activities", "tag": "ai_app_note_deleted:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
     ],
     "push_while_in_genos": [],
     "handed_to_mac_app": [],
     "phone": [
-      {"title": "Claude deleted note Ideas for spring", "subtitle": "", "body": "Ideas for spring", "url": "/workspace/inbox/activities", "category": "ai_app_note_deleted", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
+      {"title": "Claude deleted a note", "subtitle": "", "body": "Ideas for spring", "url": "/workspace/inbox/activities", "category": "ai_app_note_deleted", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
     ],
     "email": []
   },
@@ -968,12 +968,12 @@
       {"event": "activity.created", "data": {"id": "00000000-0000-4000-8000-000000001001", "activityType": 6, "recipientUserId": "00000000-0000-4000-8000-000000000001", "teamId": "00000000-0000-4000-8000-000000000011", "channelId": null, "channelKind": null, "messageId": null, "surfaceType": 10, "actor": {"userId": "00000000-0000-4000-8000-000000000001", "userName": "Mika", "userEmail": "mika@example.com", "avatarImgPath": null, "isSystemUser": false}, "message": null, "meta": {"aiApp": true, "app": "Claude Code", "credentialKind": "oauth", "tool": "tool", "verb": "created", "kind": "todo", "count": 1, "items": [{"kind": "todo", "id": 900601, "title": "Call the printer", "url": "/workspace/todo"}], "appFamily": "claude", "url": "/workspace/todo"}, "isRead": false, "tsCreated": "2027-01-04T09:00:00Z"}}
     ],
     "push": [
-      {"title": "Claude created todo Call the printer", "body": "Call the printer", "url": "/workspace/todo", "tag": "ai_app_todo_created:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
+      {"title": "Claude added a to-do", "body": "Call the printer", "url": "/workspace/todo", "tag": "ai_app_todo_created:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
     ],
     "push_while_in_genos": [],
     "handed_to_mac_app": [],
     "phone": [
-      {"title": "Claude created todo Call the printer", "subtitle": "", "body": "Call the printer", "url": "/workspace/todo", "category": "ai_app_todo_created", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
+      {"title": "Claude added a to-do", "subtitle": "", "body": "Call the printer", "url": "/workspace/todo", "category": "ai_app_todo_created", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
     ],
     "email": []
   },
@@ -982,12 +982,12 @@
       {"event": "activity.created", "data": {"id": "00000000-0000-4000-8000-000000001001", "activityType": 6, "recipientUserId": "00000000-0000-4000-8000-000000000001", "teamId": "00000000-0000-4000-8000-000000000011", "channelId": null, "channelKind": null, "messageId": null, "surfaceType": 10, "actor": {"userId": "00000000-0000-4000-8000-000000000001", "userName": "Mika", "userEmail": "mika@example.com", "avatarImgPath": null, "isSystemUser": false}, "message": null, "meta": {"aiApp": true, "app": "Claude Code", "credentialKind": "oauth", "tool": "tool", "verb": "deleted", "kind": "todo", "count": 1, "items": [{"kind": "todo", "id": 900601, "title": "Call the printer", "url": "/workspace/todo"}], "appFamily": "claude", "url": "/workspace/todo"}, "isRead": false, "tsCreated": "2027-01-04T09:00:00Z"}}
     ],
     "push": [
-      {"title": "Claude deleted todo Call the printer", "body": "Call the printer", "url": "/workspace/todo", "tag": "ai_app_todo_deleted:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
+      {"title": "Claude deleted a to-do", "body": "Call the printer", "url": "/workspace/todo", "tag": "ai_app_todo_deleted:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
     ],
     "push_while_in_genos": [],
     "handed_to_mac_app": [],
     "phone": [
-      {"title": "Claude deleted todo Call the printer", "subtitle": "", "body": "Call the printer", "url": "/workspace/todo", "category": "ai_app_todo_deleted", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
+      {"title": "Claude deleted a to-do", "subtitle": "", "body": "Call the printer", "url": "/workspace/todo", "category": "ai_app_todo_deleted", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
     ],
     "email": []
   },
@@ -996,12 +996,12 @@
       {"event": "activity.created", "data": {"id": "00000000-0000-4000-8000-000000001001", "activityType": 6, "recipientUserId": "00000000-0000-4000-8000-000000000001", "teamId": "00000000-0000-4000-8000-000000000011", "channelId": null, "channelKind": null, "messageId": null, "surfaceType": 10, "actor": {"userId": "00000000-0000-4000-8000-000000000001", "userName": "Mika", "userEmail": "mika@example.com", "avatarImgPath": null, "isSystemUser": false}, "message": null, "meta": {"aiApp": true, "app": "Claude Code", "credentialKind": "oauth", "tool": "tool", "verb": "sharing", "kind": "note", "count": 1, "items": [{"kind": "note", "id": 900301, "taskId": null, "projectId": null, "title": "Ideas for spring", "url": "/workspace/notes/my/900301"}], "appFamily": "claude", "url": "/workspace/notes/my/900301"}, "isRead": false, "tsCreated": "2027-01-04T09:00:00Z"}}
     ],
     "push": [
-      {"title": "Claude shared note Ideas for spring", "body": "Ideas for spring", "url": "/workspace/notes/my/900301", "tag": "ai_app_note_sharing:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
+      {"title": "Claude shared a note with someone", "body": "Ideas for spring", "url": "/workspace/notes/my/900301", "tag": "ai_app_note_sharing:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
     ],
     "push_while_in_genos": [],
     "handed_to_mac_app": [],
     "phone": [
-      {"title": "Claude shared note Ideas for spring", "subtitle": "", "body": "Ideas for spring", "url": "/workspace/notes/my/900301", "category": "ai_app_note_sharing", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
+      {"title": "Claude shared a note with someone", "subtitle": "", "body": "Ideas for spring", "url": "/workspace/notes/my/900301", "category": "ai_app_note_sharing", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
     ],
     "email": []
   },
@@ -1063,15 +1063,15 @@
   },
   "ai_app_plan_many_at_once.own_app": {
     "live": [
-      {"event": "activity.created", "data": {"id": "00000000-0000-4000-8000-000000001001", "activityType": 6, "recipientUserId": "00000000-0000-4000-8000-000000000001", "teamId": "00000000-0000-4000-8000-000000000011", "channelId": null, "channelKind": null, "messageId": null, "surfaceType": 10, "actor": {"userId": "00000000-0000-4000-8000-000000000001", "userName": "Mika", "userEmail": "mika@example.com", "avatarImgPath": null, "isSystemUser": false}, "message": null, "meta": {"aiApp": true, "app": "Claude Code", "credentialKind": "oauth", "tool": "tool", "verb": "created", "kind": "milestone", "count": 1, "items": [{"kind": "milestone", "id": 900401, "taskId": 900102, "projectId": 900201, "displayId": null, "title": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401"}], "bulk": true, "appFamily": "claude", "taskCount": 12, "url": "/workspace/tasks/project/900201/milestone/900401", "projectId": 900201, "taskId": 900102}, "isRead": false, "tsCreated": "2027-01-04T09:00:00Z"}}
+      {"event": "activity.created", "data": {"id": "00000000-0000-4000-8000-000000001001", "activityType": 6, "recipientUserId": "00000000-0000-4000-8000-000000000001", "teamId": "00000000-0000-4000-8000-000000000011", "channelId": null, "channelKind": null, "messageId": null, "surfaceType": 10, "actor": {"userId": "00000000-0000-4000-8000-000000000001", "userName": "Mika", "userEmail": "mika@example.com", "avatarImgPath": null, "isSystemUser": false}, "message": null, "meta": {"aiApp": true, "app": "Claude Code", "credentialKind": "oauth", "tool": "tool", "verb": "created", "kind": "milestone", "count": 1, "items": [{"kind": "milestone", "id": 900401, "taskId": 900102, "projectId": 900201, "displayId": "WEB-8", "title": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401"}], "bulk": true, "appFamily": "claude", "taskCount": 12, "url": "/workspace/tasks/project/900201/milestone/900401", "projectId": 900201, "taskId": 900102}, "isRead": false, "tsCreated": "2027-01-04T09:00:00Z"}}
     ],
     "push": [
-      {"title": "Claude created milestone Launch", "body": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401", "tag": "ai_app:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
+      {"title": "Claude created a milestone with 12 tasks", "body": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401", "tag": "ai_app:00000000-0000-4000-8000-000000001001", "team_id": "00000000-0000-4000-8000-000000000011", "badge_count": 1, "icon": "/ai-apps/claude-192.png", "badge": "/ai-apps/claude-badge-96.png", "actions": [{"action": "open", "title": "Open"}]}
     ],
     "push_while_in_genos": [],
     "handed_to_mac_app": [],
     "phone": [
-      {"title": "Claude created milestone Launch", "subtitle": "", "body": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401", "category": "ai_app", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
+      {"title": "Claude created a milestone with 12 tasks", "subtitle": "", "body": "Launch", "url": "/workspace/tasks/project/900201/milestone/900401", "category": "ai_app", "who": "00000000-0000-4000-8000-000000000001", "app": "claude", "team": "00000000-0000-4000-8000-000000000011"}
     ],
     "email": []
   },
